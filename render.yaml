@@ -1,24 +1,22 @@
-# Render Blueprint — review costs and environment before deploying.
-databases:
-  - name: minha-agenda-db
-    databaseName: minha_agenda
-    user: agenda_app
-    plan: basic-256mb
+# Render Blueprint — API FastAPI no plano gratuito.
+# O banco PostgreSQL fica no Neon (plano gratuito, não expira): crie o projeto lá e
+# cole a connection string em DATABASE_URL no painel do Render (não versionar).
 services:
   - type: web
     name: minha-agenda-api
     runtime: python
+    region: ohio # mesma região do banco no Neon (AWS US East 2)
     rootDir: backend
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 app:app
+    # Aplica as migrações e sobe a API. --proxy-headers: IP real do cliente atrás do proxy
+    # do Render, usado no limite de tentativas de login.
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
     healthCheckPath: /api/health
     envVars:
+      - key: PYTHON_VERSION
+        value: '3.13.5'
       - key: DATABASE_URL
-        fromDatabase:
-          name: minha-agenda-db
-          property: connectionString
+        sync: false
       - key: AGENDA_ALLOWED_ORIGINS
         value: https://jotav06.github.io
-      - key: AGENDA_SECURE_COOKIES
-        value: '1'
