@@ -81,3 +81,23 @@ describe('App', () => {
     expect(saved).toMatchObject({ type: 'study', area: 'CNH', questions: 5 });
   });
 });
+
+describe('Rotina editável', () => {
+  it('edita a rotina do dia e mostra a nova atividade', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await go('agenda');
+    await user.click(await screen.findByRole('button', { name: 'Editar' }));
+    await user.click(screen.getByRole('button', { name: '+ Adicionar atividade' }));
+    const labels = screen.getAllByLabelText(/^Atividade \d+$/);
+    const last = labels.at(-1);
+    if (!last) throw new Error('sem linhas');
+    await user.type(last, 'Meditar');
+    await user.click(screen.getByRole('button', { name: /^Salvar / }));
+
+    expect(await screen.findByRole('checkbox', { name: /Meditar/ })).toBeInTheDocument();
+    const saved = await db.settings.get('routine');
+    expect(saved?.value).toHaveLength(7);
+    expect(screen.queryByText(/rotina de exemplo/)).not.toBeInTheDocument();
+  });
+});

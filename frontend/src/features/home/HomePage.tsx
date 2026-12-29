@@ -3,12 +3,15 @@ import { useAllRecords, useSetting } from '../../db/repository';
 import { formatDate, greeting, weekStart } from '../../lib/dates';
 import { DEFAULT_GOALS, weeklyCounts } from '../../lib/stats';
 import { hrefFor } from '../../app/routes';
+import { useRoutine } from '../schedule/routine';
 import { RoutineChecklist } from '../schedule/RoutineChecklist';
 import { Dashboard } from './Dashboard';
 
 export function HomePage() {
   const records = useAllRecords() ?? [];
   const goals = { ...DEFAULT_GOALS, ...useSetting('goals') };
+  const { routine } = useRoutine();
+  const todayIndex = new Date().getDay();
   const week = weekStart();
   const counts = weeklyCounts(records, week);
   const stats = [
@@ -53,7 +56,7 @@ export function HomePage() {
 
       <div className="grid-2">
         <Card title="Hoje">
-          <RoutineChecklist day={new Date().getDay()} records={records} />
+          <RoutineChecklist day={todayIndex} items={routine[todayIndex] ?? []} records={records} />
         </Card>
         <Dashboard records={records} />
       </div>

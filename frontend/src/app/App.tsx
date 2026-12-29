@@ -1,6 +1,8 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { Button } from '../components/ui';
 import { HomePage } from '../features/home/HomePage';
+import { IS_DEMO } from './demo';
+import { DemoBanner } from './DemoBanner';
 import { hrefFor, MOBILE_ROUTES, ROUTES, useHashRoute, type RouteId } from './routes';
 import { UpdatePrompt } from './UpdatePrompt';
 import { useInstallPrompt } from './useInstallPrompt';
@@ -36,6 +38,7 @@ export function App() {
 
   return (
     <>
+      {IS_DEMO && <DemoBanner />}
       <header className="hero">
         <div className="hero-inner">
           <div>
@@ -43,7 +46,7 @@ export function App() {
             <h1>Minha Agenda</h1>
             <p>Pequenos passos, semana após semana.</p>
           </div>
-          {canInstall && (
+          {canInstall && !IS_DEMO && (
             <Button variant="secondary" className="btn-small" onClick={() => void install()}>
               Instalar app
             </Button>
@@ -65,7 +68,11 @@ export function App() {
         </Suspense>
       </main>
 
-      <footer>Agenda pessoal · funciona offline · seus dados ficam neste aparelho</footer>
+      <footer>
+        {IS_DEMO
+          ? 'Demonstração · dados fictícios · nada aqui altera seus registros'
+          : 'Agenda pessoal · funciona offline · seus dados ficam neste aparelho'}
+      </footer>
 
       <nav className="bottom-nav" aria-label="Navegação rápida">
         {MOBILE_ROUTES.map(id => {
