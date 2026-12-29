@@ -5,7 +5,7 @@ import { saveSetting, useAllRecords, useSetting } from '../../db/repository';
 import type { Goals } from '../../db/types';
 import { weekStart } from '../../lib/dates';
 import { DEFAULT_GOALS, lastSevenDays, weeklyCounts } from '../../lib/stats';
-import { routineSize } from '../schedule/routine';
+import { routineSize, useRoutine } from '../schedule/routine';
 
 const GOAL_FIELDS: { key: keyof Goals; label: string; max: number }[] = [
   { key: 'workouts', label: 'Treinos por semana (dias)', max: 7 },
@@ -17,6 +17,7 @@ const GOAL_FIELDS: { key: keyof Goals; label: string; max: number }[] = [
 export function ProgressPage() {
   const records = useAllRecords() ?? [];
   const saved = useSetting('goals');
+  const { routine } = useRoutine();
   const goals = { ...DEFAULT_GOALS, ...saved };
   const counts = weeklyCounts(records, weekStart());
   const days = lastSevenDays(records);
@@ -27,7 +28,7 @@ export function ProgressPage() {
     ['Inglês', counts.english, goals.english, 'dias'],
     ['Faculdade', counts.college, goals.college, 'min'],
     ['CNH', counts.cnh, goals.cnh, 'min'],
-    ['Atividades da rotina', counts.tasks, routineSize(), 'marcadas']
+    ['Atividades da rotina', counts.tasks, routineSize(routine), 'marcadas']
   ] as const;
 
   async function submit(e: SubmitEvent<HTMLFormElement>) {

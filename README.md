@@ -4,7 +4,8 @@ PWA **offline-first** para organizar treinos, estudos (inglês, CNH, faculdade),
 e compromissos. Funciona sem internet e guarda os dados no próprio aparelho; uma API opcional
 permite sincronizar entre dispositivos.
 
-**Demo:** https://jotav06.github.io/minha-agenda/
+**App:** https://jotav06.github.io/minha-agenda/ ·
+**Demonstração com dados fictícios:** https://jotav06.github.io/minha-agenda/?demo
 
 | Camada    | Stack                                                                                              |
 | --------- | -------------------------------------------------------------------------------------------------- |
@@ -16,13 +17,15 @@ permite sincronizar entre dispositivos.
 ## Funcionalidades
 
 - **Início:** metas da semana, rotina do dia com checklist e painel configurável.
-- **Agenda:** rotina por dia da semana e calendário mensal com compromissos e prazos.
+- **Agenda:** rotina semanal editável (adicionar, reordenar e remover atividades por dia) e
+  calendário mensal com compromissos e prazos.
 - **Treinos e estudos:** registro com histórico; plano de treino sugerido por dia.
 - **Progresso:** gráficos dos últimos 7 dias e metas semanais editáveis.
 - **Ferramentas:** simulados da CNH (182 questões autorais, com ilustrações, revisão de erros
   e desempenho por assunto), flashcards com revisão espaçada, Pomodoro, cronômetro de
   descanso, tarefas da faculdade, evolução física e tema claro/escuro.
 - **Dados:** backup e restauração em JSON e pedido de armazenamento persistente.
+- **Modo demonstração:** `?demo` abre o app com seis semanas de uso fictício.
 
 ## Decisões técnicas
 
@@ -39,8 +42,12 @@ permite sincronizar entre dispositivos.
   página única, e o hash funciona offline e em links diretos.
 - **Telas carregadas sob demanda.** Só o Início entra no carregamento inicial; os bancos da
   CNH são baixados ao abrir Ferramentas (e ficam no cache offline).
-- **Lógica fora dos componentes.** Metas, calendário, simulados, flashcards e backup são
-  funções puras com testes unitários.
+- **Demonstração isolada.** Com `?demo`, o app usa outro banco (`minha-agenda-demo`),
+  preenchido por um gerador determinístico com datas relativas a hoje. A função que grava os
+  dados recusa qualquer banco que não seja o de demonstração, e um teste garante isso. O
+  gerador é carregado só no modo demo.
+- **Lógica fora dos componentes.** Metas, rotina, calendário, simulados, flashcards, backup e
+  dados de demonstração são funções puras com testes unitários.
 
 ## Estrutura
 
@@ -50,7 +57,7 @@ frontend/
     app/        shell, rotas, aviso de atualização, instalação, tema
     components/ componentes de interface compartilhados
     db/         banco Dexie, tipos dos registros e acesso aos dados
-    features/   uma pasta por área: home, schedule, workouts, studies, progress, tools, cnh, data
+    features/   uma pasta por área: home, schedule, workouts, studies, progress, tools, cnh, data, demo
     lib/        datas, metas, backup e formulários (funções puras)
     styles/     tokens de design e estilos
     service-worker.ts

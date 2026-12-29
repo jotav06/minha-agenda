@@ -34,3 +34,7 @@ export function useSetting<K extends SettingKey>(key: K): SettingsMap[K] | undef
 export async function saveSetting<K extends SettingKey>(key: K, value: SettingsMap[K]) {
   await db.settings.put({ key, value });
 }
+
+export async function deleteSetting(key: SettingKey) {
+  await db.settings.delete(key);
+}

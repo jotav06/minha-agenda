@@ -1,62 +1,92 @@
-/**
- * Rotina semanal padrão (0 = domingo). Cada item: [horário, atividade].
- * Será editável pela interface numa próxima etapa.
- */
-export type RoutineItem = readonly [time: string, label: string];
-export type WeeklyRoutine = Readonly<Record<number, readonly RoutineItem[]>>;
+import { useSetting } from '../../db/repository';
+import type { RoutineItem, WeeklyRoutine } from '../../db/types';
 
-export const DEFAULT_ROUTINE: WeeklyRoutine = {
-  0: [
-    ['Livre', 'Descanso e lazer'],
-    ['19:00–19:20', 'Planejamento da semana']
-  ],
-  1: [
-    ['07:10–07:40', 'Peito, tríceps e abdômen'],
-    ['08:15–08:40', 'Inglês: vocabulário'],
-    ['09:00–19:30', 'Deslocamento, trabalho e retorno'],
-    ['20:15–21:15', 'Faculdade: aulas']
-  ],
-  2: [
-    ['07:10–07:40', 'Costas e bíceps'],
-    ['08:15–08:40', 'Inglês: listening'],
-    ['09:00–19:30', 'Deslocamento, trabalho e retorno'],
-    ['20:15–21:15', 'CNH: teoria']
-  ],
-  3: [
-    ['07:10–07:40', 'Pernas'],
-    ['08:15–08:40', 'Inglês: gramática'],
-    ['09:00–19:30', 'Deslocamento, trabalho e retorno'],
-    ['20:15–21:15', 'Faculdade: atividades']
-  ],
-  4: [
-    ['07:10–07:40', 'Descanso do treino'],
-    ['08:15–08:40', 'Inglês: áudio e speaking'],
-    ['09:00–19:30', 'Deslocamento, trabalho e retorno'],
-    ['20:15 em diante', 'Livre ou recuperação opcional']
-  ],
-  5: [
-    ['07:10–07:40', 'Ombros, peito e braços'],
-    ['08:15–08:40', 'Inglês: revisão'],
-    ['09:00–19:30', 'Deslocamento, trabalho e retorno'],
-    ['20:15–21:15', 'Faculdade: revisão']
-  ],
-  6: [
-    ['08:30–09:00', 'Full body e abdômen'],
-    ['10:00–11:00', 'CNH: simulado'],
-    ['14:00–15:30', 'Faculdade opcional'],
-    ['Depois', 'Lazer e descanso']
+export type { RoutineItem, WeeklyRoutine };
+
+const item = (day: number, index: number, time: string, label: string): RoutineItem => ({
+  id: `padrao-${String(day)}-${String(index)}`,
+  time,
+  label
+});
+
+const weekday = (day: number, evening: string): RoutineItem[] => [
+  item(day, 0, '07:00–07:30', 'Treino do dia'),
+  item(day, 1, '08:00–08:30', 'Inglês'),
+  item(day, 2, '09:00–18:00', 'Trabalho'),
+  item(day, 3, '20:00–21:00', evening)
+];
+
+/** Modelo genérico para quem ainda não montou a própria rotina (0 = domingo). */
+export const DEFAULT_ROUTINE: WeeklyRoutine = [
+  [item(0, 0, 'Livre', 'Descanso e lazer'), item(0, 1, '19:00–19:20', 'Planejar a semana')],
+  weekday(1, 'Faculdade: aulas'),
+  weekday(2, 'CNH: teoria'),
+  weekday(3, 'Faculdade: atividades'),
+  weekday(4, 'Leitura ou descanso'),
+  weekday(5, 'Faculdade: revisão'),
+  [
+    item(6, 0, '09:00–09:40', 'Treino completo'),
+    item(6, 1, '10:00–11:00', 'CNH: simulado'),
+    item(6, 2, 'Tarde', 'Lazer')
   ]
+];
+
+const isText = (value: unknown, min: number, max: number): value is string =>
+  typeof value === 'string' && value.length >= min && value.length <= max;
+
+const isItem = (value: unknown): value is RoutineItem => {
+  if (typeof value !== 'object' || value === null) return false;
+  const { id, time, label } = value as Record<string, unknown>;
+  return isText(id, 1, 80) && isText(time, 0, 40) && isText(label, 1, 120);
 };
 
-export function routineFor(day: number): readonly RoutineItem[] {
-  return DEFAULT_ROUTINE[day] ?? [];
+/**
+ * Valida a rotina salva (ela também pode chegar por um backup importado).
+ * Sem zod de propósito: este módulo vai no carregamento inicial, que fica menor assim.
+ */
+export function parseRoutine(value: unknown): WeeklyRoutine | undefined {
+  if (!Array.isArray(value) || value.length !== 7) return undefined;
+  const days = value as unknown[];
+  if (!days.every(day => Array.isArray(day) && (day as unknown[]).every(isItem))) return undefined;
+  return days.map(day =>
+    (day as RoutineItem[]).map(({ id, time, label }) => ({ id, time, label }))
+  );
 }
 
-export function routineSize(): number {
-  return Object.values(DEFAULT_ROUTINE).reduce((total, items) => total + items.length, 0);
+/** Rotina salva ou, se não houver uma válida, o modelo padrão. */
+export function useRoutine(): { routine: WeeklyRoutine; isCustom: boolean } {
+  const saved = parseRoutine(useSetting('routine'));
+  return { routine: saved ?? DEFAULT_ROUTINE, isCustom: saved !== undefined };
+}
+
+export function routineSize(routine: WeeklyRoutine): number {
+  return routine.reduce((total, items) => total + items.length, 0);
 }
 
 /** ID do registro que marca uma atividade da rotina numa semana. */
-export function taskKey(week: string, day: number, index: number): string {
-  return `${week}:${day}:${index}`;
+export function taskKey(week: string, day: number, itemId: string): string {
+  return `${week}:${String(day)}:${itemId}`;
+}
+
+/** Remove linhas sem atividade e espaços nas pontas. */
+export function cleanDay(items: RoutineItem[]): RoutineItem[] {
+  return items
+    .map(i => ({ ...i, time: i.time.trim(), label: i.label.trim() }))
+    .filter(i => i.label !== '');
+}
+
+export function moveItem(items: RoutineItem[], index: number, delta: -1 | 1): RoutineItem[] {
+  const target = index + delta;
+  if (target < 0 || target >= items.length) return items;
+  const next = [...items];
+  [next[index], next[target]] = [next[target] as RoutineItem, next[index] as RoutineItem];
+  return next;
+}
+
+export function replaceDay(
+  routine: WeeklyRoutine,
+  day: number,
+  items: RoutineItem[]
+): WeeklyRoutine {
+  return routine.map((current, i) => (i === day ? items : current));
 }

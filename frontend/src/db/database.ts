@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { DEMO_DB_NAME, IS_DEMO } from '../app/demo';
 import type { AgendaRecord, SettingKey, SettingRow } from './types';
 
 export const DB_NAME = 'minha-agenda-v2';
@@ -15,6 +16,7 @@ export class AgendaDatabase extends Dexie {
   }
 }
 
-export const db = new AgendaDatabase();
+/** Banco do app; no modo demonstração, um banco à parte com dados fictícios. */
+export const db = new AgendaDatabase(IS_DEMO ? DEMO_DB_NAME : DB_NAME);
 
 export type { SettingKey };

@@ -8,7 +8,7 @@ export type ISODate = string;
 
 export interface TaskRecord {
   type: 'task';
-  /** `${início da semana}:${dia}:${índice}`: marca uma atividade da rotina na semana. */
+  /** `${início da semana}:${dia}:${id da atividade}`: marca uma atividade da rotina na semana. */
   id: string;
   date: ISODate;
   day: number;
@@ -121,6 +121,16 @@ export interface DashboardConfig {
   upcoming: boolean;
 }
 
+/** Uma atividade da rotina semanal. O `id` entra na chave do registro `task`. */
+export interface RoutineItem {
+  id: string;
+  time: string;
+  label: string;
+}
+
+/** Sete listas, de domingo (0) a sábado (6). */
+export type WeeklyRoutine = RoutineItem[][];
+
 export interface NationalBankSetting {
   source: string;
   questions: unknown[];
@@ -132,6 +142,8 @@ export interface SettingsMap {
   theme: ThemeChoice;
   dashboard41: DashboardConfig;
   cnhNationalBankV1: NationalBankSetting;
+  /** Rotina editada pelo usuário; sem ela, vale o modelo padrão. */
+  routine: WeeklyRoutine;
 }
 
 export type SettingKey = keyof SettingsMap;

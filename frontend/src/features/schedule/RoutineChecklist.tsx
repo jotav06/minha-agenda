@@ -1,17 +1,27 @@
 import { deleteRecord, saveRecord } from '../../db/repository';
 import type { AgendaRecord } from '../../db/types';
 import { today, weekStart } from '../../lib/dates';
-import { routineFor, taskKey } from './routine';
+import { taskKey, type RoutineItem } from './routine';
 
 /** Atividades da rotina de um dia, marcadas por semana. */
-export function RoutineChecklist({ day, records }: { day: number; records: AgendaRecord[] }) {
+export function RoutineChecklist({
+  day,
+  items,
+  records
+}: {
+  day: number;
+  items: readonly RoutineItem[];
+  records: AgendaRecord[];
+}) {
   const week = weekStart();
   const done = new Set(records.filter(r => r.type === 'task').map(r => r.id));
 
+  if (items.length === 0) return <p className="muted">Nenhuma atividade neste dia.</p>;
+
   return (
     <div>
-      {routineFor(day).map(([time, label], index) => {
-        const id = taskKey(week, day, index);
+      {items.map(({ id: itemId, time, label }) => {
+        const id = taskKey(week, day, itemId);
         const checked = done.has(id);
         return (
           <label key={id} className={`check${checked ? ' done' : ''}`}>
@@ -25,7 +35,8 @@ export function RoutineChecklist({ day, records }: { day: number; records: Agend
               }}
             />
             <span>
-              <strong>{time}</strong> — {label}
+              {time && <strong>{time} — </strong>}
+              {label}
             </span>
           </label>
         );

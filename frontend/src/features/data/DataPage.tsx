@@ -1,4 +1,5 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
+import { demoHref, IS_DEMO } from '../../app/demo';
 import { Button, Card, PageHeader, Status } from '../../components/ui';
 import { db } from '../../db/database';
 import {
@@ -98,6 +99,30 @@ export function DataPage() {
           )}
           {persistence === 'unsupported' && (
             <p>Este navegador não informa o tipo de armazenamento.</p>
+          )}
+        </Card>
+
+        <Card title="Demonstração">
+          {IS_DEMO ? (
+            <>
+              <p>
+                Você está no modo demonstração. Os dados são fictícios e ficam num banco separado;
+                exportar e importar aqui também só afeta a demonstração.
+              </p>
+              <a className="btn btn-secondary" href={demoHref(false, '#/')}>
+                Voltar aos meus dados
+              </a>
+            </>
+          ) : (
+            <>
+              <p>
+                Veja o app preenchido com seis semanas de dados fictícios. Seus registros não são
+                lidos nem alterados.
+              </p>
+              <a className="btn btn-secondary" href={demoHref(true, '#/')}>
+                Abrir demonstração
+              </a>
+            </>
           )}
         </Card>
 
