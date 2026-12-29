@@ -37,7 +37,7 @@ describe('modo demonstração', () => {
     expect(counts.workouts).toBeGreaterThan(0);
     expect(counts.english).toBeGreaterThan(0);
     expect(counts.tasks).toBeGreaterThan(0);
-    expect(statsByCategory(records)).toHaveLength(5);
+    expect(statsByCategory(records)).toHaveLength(4);
     expect(
       dueCards(
         records.filter(r => r.type === 'flashcard'),

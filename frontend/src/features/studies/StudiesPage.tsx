@@ -54,9 +54,12 @@ export function StudiesPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Estudos" intro="Inglês, CNH e faculdade, com o tempo de cada sessão." />
+      <PageHeader
+        title="Diário de estudos"
+        intro="Cada sessão de inglês, CNH e faculdade, com o tempo que você dedicou."
+      />
       <div className="grid-2">
-        <Card title="Registrar estudo">
+        <Card title="Anotar estudo">
           <form className="form" onSubmit={e => void submit(e)}>
             <div className="form-row">
               <Field label="Data">
@@ -96,7 +99,7 @@ export function StudiesPage() {
             {error && <Status>{error}</Status>}
           </form>
         </Card>
-        <Card title="Ferramentas de inglês">
+        <Card title="Pra praticar inglês">
           <ul className="list">
             {LINKS.map(([name, url]) => (
               <li key={url}>
@@ -109,10 +112,10 @@ export function StudiesPage() {
         </Card>
       </div>
 
-      <Card title="Histórico recente">
+      <Card title="Suas últimas sessões">
         {history.length === 0 ? (
           <EmptyState icon="book">
-            Nenhum estudo registrado ainda. Use o formulário para começar.
+            Nenhuma sessão ainda. Anote a primeira: até 10 minutos contam.
           </EmptyState>
         ) : (
           <ul className="list">

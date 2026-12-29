@@ -48,7 +48,43 @@ const PATHS = {
   inbox: (
     <path d="M4 13.5 6.5 5h11l2.5 8.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 13.5h4.5l1.5 2h4l1.5-2H20" />
   ),
-  download: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />
+  download: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  target: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="4.5" />
+      <circle cx="12" cy="12" r=".75" />
+    </>
+  ),
+  more: <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" />,
+  scale: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="M8.5 9.5a5 5 0 0 1 7 0L12 12" />
+    </>
+  ),
+  pin: (
+    <path d="M12 20.5s-6-5.3-6-10.5a6 6 0 0 1 12 0c0 5.2-6 10.5-6 10.5zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
+  ),
+  cards: (
+    <>
+      <rect x="3.5" y="7" width="13" height="13" rx="2" />
+      <path d="M7.5 4h11a2 2 0 0 1 2 2v11" />
+    </>
+  ),
+  car: (
+    <path d="M5 16.5V12l1.8-4.6A2 2 0 0 1 8.7 6h6.6a2 2 0 0 1 1.9 1.4L19 12v4.5M5 16.5h14M5 16.5V19M19 16.5V19M5 12h14M8 14.25h.01M16 14.25h.01" />
+  ),
+  chevron: <path d="m9.5 6 6 6-6 6" />
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

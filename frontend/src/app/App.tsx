@@ -5,7 +5,16 @@ import { SyncBadge } from '../sync/SyncBadge';
 import { HomePage } from '../features/home/HomePage';
 import { IS_DEMO } from './demo';
 import { DemoBanner } from './DemoBanner';
-import { hrefFor, MOBILE_ROUTES, ROUTES, useHashRoute, type RouteId } from './routes';
+import { QuickAdd } from './QuickAdd';
+import {
+  hrefFor,
+  iconFor,
+  labelFor,
+  MAIN_ROUTES,
+  navSection,
+  useHashRoute,
+  type RouteId
+} from './routes';
 import { UpdatePrompt } from './UpdatePrompt';
 import { useInstallPrompt } from './useInstallPrompt';
 import { useThemeSync } from './useTheme';
@@ -15,7 +24,7 @@ import { getAccount } from '../sync/account';
 import { useAutoSync } from '../sync/controller';
 
 // Só o Início vai no carregamento inicial; as outras telas são baixadas ao abrir
-// (e ficam no cache offline). Ferramentas inclui os bancos da CNH.
+// (e ficam no cache offline). O banco da CNH é baixado só ao abrir o simulado.
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(async () => ({ default: (await load())[name] }));
 
@@ -23,7 +32,8 @@ const AgendaPage = page(() => import('../features/schedule/AgendaPage'), 'Agenda
 const WorkoutsPage = page(() => import('../features/workouts/WorkoutsPage'), 'WorkoutsPage');
 const StudiesPage = page(() => import('../features/studies/StudiesPage'), 'StudiesPage');
 const ProgressPage = page(() => import('../features/progress/ProgressPage'), 'ProgressPage');
-const ToolsPage = page(() => import('../features/tools/ToolsPage'), 'ToolsPage');
+const LearnPage = page(() => import('../features/learn/LearnPage'), 'LearnPage');
+const MorePage = page(() => import('../features/more/MorePage'), 'MorePage');
 const DataPage = page(() => import('../features/data/DataPage'), 'DataPage');
 
 const PAGES: Record<RouteId, ComponentType> = {
@@ -32,7 +42,8 @@ const PAGES: Record<RouteId, ComponentType> = {
   treinos: WorkoutsPage,
   estudos: StudiesPage,
   progresso: ProgressPage,
-  ferramentas: ToolsPage,
+  estudar: LearnPage,
+  mais: MorePage,
   dados: DataPage
 };
 
@@ -43,6 +54,7 @@ export function App() {
   const route = useHashRoute();
   const { canInstall, install } = useInstallPrompt();
   const Page = PAGES[route];
+  const section = navSection(route);
 
   return (
     <>
@@ -55,11 +67,19 @@ export function App() {
             </span>
             <div>
               <h1>Minha Agenda</h1>
-              <p className="brand-tagline">Pequenos passos, semana após semana.</p>
+              <p className="brand-tagline">Um passo de cada vez.</p>
             </div>
           </div>
           <div className="app-bar-actions">
             <SyncBadge />
+            <a
+              className="icon-button mobile-only"
+              href={hrefFor('mais')}
+              aria-label="Mais opções"
+              aria-current={section === 'mais' ? 'page' : undefined}
+            >
+              <Icon name="more" size={22} />
+            </a>
             {canInstall && !IS_DEMO && (
               <Button
                 variant="secondary"
@@ -76,10 +96,10 @@ export function App() {
       </header>
 
       <nav className="top-nav" aria-label="Navegação principal">
-        {ROUTES.map(r => (
-          <a key={r.id} href={hrefFor(r.id)} aria-current={r.id === route ? 'page' : undefined}>
-            <Icon name={r.icon} size={18} />
-            {r.label}
+        {[...MAIN_ROUTES, 'mais' as const].map(id => (
+          <a key={id} href={hrefFor(id)} aria-current={id === section ? 'page' : undefined}>
+            <Icon name={iconFor(id)} size={18} />
+            {labelFor(id)}
           </a>
         ))}
       </nav>
@@ -100,17 +120,19 @@ export function App() {
       </footer>
 
       <nav className="bottom-nav" aria-label="Navegação rápida">
-        {MOBILE_ROUTES.map(id => {
-          const r = ROUTES.find(x => x.id === id);
-          if (!r) return null;
-          return (
-            <a key={id} href={hrefFor(id)} aria-current={id === route ? 'page' : undefined}>
-              <Icon name={r.icon} size={22} />
-              {r.label}
-            </a>
-          );
-        })}
+        {MAIN_ROUTES.map((id, i) => (
+          <a
+            key={id}
+            href={hrefFor(id)}
+            aria-current={id === section ? 'page' : undefined}
+            className={i === 2 ? 'after-gap' : undefined}
+          >
+            <Icon name={iconFor(id)} size={22} />
+            {labelFor(id)}
+          </a>
+        ))}
       </nav>
+      <QuickAdd />
 
       <UpdatePrompt />
     </>

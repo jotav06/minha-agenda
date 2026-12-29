@@ -31,7 +31,10 @@ restrições reais (hospedagem gratuita, sem domínio próprio, uso no celular s
   incremental e escolha do usuário quando os dois lados mudam o mesmo item.
 - **Migração sem perda de dados:** a reescrita em React abre o mesmo banco da versão antiga, e
   quem tinha o app instalado recebe a nova versão pelo aviso de atualização.
-- **Qualidade medida:** 246 testes no frontend e 29 no backend, TypeScript strict, mypy strict
+- **Dados oficiais com processo reprodutível:** as 1.500 questões do Banco Nacional de
+  Questões (Senatran) são extraídas do PDF por um script Python que confere a contagem de cada
+  módulo; as placas vêm do Wikimedia Commons com licença e autor registrados.
+- **Qualidade medida:** 75 testes no frontend e 29 no backend, TypeScript strict, mypy strict
   e Lighthouse 98–100 em todas as categorias.
 
 ## Arquitetura
@@ -95,7 +98,7 @@ sequenceDiagram
 
 | Área               | Como                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------- |
-| Testes do frontend | 246 testes (Vitest + Testing Library): regras puras, banco, sincronização e telas         |
+| Testes do frontend | 75 testes (Vitest + Testing Library): regras puras, banco, sincronização e telas          |
 | Testes do backend  | 29 testes (pytest) em SQLite **e** PostgreSQL no CI, mais um teste de modelos × migrações |
 | Tipos              | TypeScript strict com `noUncheckedIndexedAccess`; mypy strict no Python                   |
 | Lint e formatação  | ESLint (typescript-eslint `strictTypeChecked`), Prettier, ruff                            |
@@ -120,16 +123,22 @@ e o gerador da demonstração são baixados só quando usados.
 
 ## Funcionalidades
 
-- **Início:** metas da semana, rotina do dia com checklist e painel configurável.
+- **Hoje:** o próximo passo da rotina conforme a hora (com botão de concluir), a frase da
+  semana apontando a meta mais perto de ser batida, metas, checklist do dia e painel.
+- **Botão +:** registra treino, estudo, compromisso ou peso numa folha rápida, sem trocar de
+  tela.
+- **Primeiro acesso guiado:** três passos para conhecer o app, definir metas e escolher a
+  rotina.
 - **Agenda:** rotina semanal editável (adicionar, reordenar e remover atividades por dia) e
   calendário mensal com compromissos e prazos.
-- **Treinos e estudos:** registro com histórico; plano de treino sugerido por dia.
+- **Estudar:** simulados com as questões oficiais da CNH (filtro por módulo, só com placas ou
+  refazer as erradas; alternativas embaralhadas; comentário oficial de cada resposta) e
+  flashcards com revisão espaçada.
 - **Progresso:** gráficos dos últimos 7 dias e metas semanais editáveis.
-- **Ferramentas:** simulados da CNH (182 questões autorais, com ilustrações, revisão de erros
-  e desempenho por assunto), flashcards com revisão espaçada, Pomodoro, cronômetro de
-  descanso, tarefas da faculdade, evolução física e tema claro/escuro.
-- **Dados:** sincronização opcional, backup e restauração em JSON e pedido de armazenamento
-  persistente.
+- **Mais:** plano e histórico de treinos, diário de estudos, Pomodoro, descanso entre séries,
+  prazos da faculdade, peso e medidas, consistência e tema claro/escuro.
+- **Seus dados:** sincronização opcional, backup e restauração em JSON e pedido de
+  armazenamento persistente.
 - **Modo demonstração:** `?demo` abre o app com seis semanas de uso fictício.
 
 ## Stack
@@ -167,12 +176,13 @@ frontend/
     app/        shell, rotas, aviso de atualização, instalação, tema, modo demonstração
     components/ componentes de interface compartilhados
     db/         banco Dexie, tipos dos registros e acesso aos dados
-    features/   uma pasta por área: home, schedule, workouts, studies, progress, tools, cnh, data, demo
+    features/   uma pasta por área: home, quick, schedule, workouts, studies, learn, cnh, progress, more, tools, data, demo
     lib/        datas, metas, backup e formulários (funções puras)
     sync/       sincronização: cliente da API, motor, conta e tela
     styles/     tokens de design e estilos
     service-worker.ts
 backend/        API FastAPI (opcional)
+scripts/cnh/    extração do Banco Nacional de Questões (PDF → JSON) e download das placas
 docs/images/    imagens deste README (geradas com dados fictícios)
 ```
 
@@ -204,12 +214,32 @@ estiver com o app aberto verá o aviso de atualização.
 
 ## Conteúdo da CNH
 
-As questões são **autorais e educativas, não oficiais**. As ilustrações são esquemáticas, não
-reproduções das placas oficiais. Confira a legislação vigente e o material do DETRAN. O Banco
-Nacional de Questões pode ser importado pelo usuário em JSON; o arquivo não é distribuído aqui.
+As questões são as do **Banco Nacional de Questões, versão 1.0** (CNH do Brasil · Ministério
+dos Transportes · Secretaria Nacional de Trânsito), publicado pelo governo para estudo. Elas
+estão no app com o texto e o comentário oficiais; só foram corrigidos resquícios de formatação
+do PDF (como `$80~km/h$`). O banco é carregado só ao abrir o simulado e fica no cache offline.
+
+Para gerar de novo a partir do PDF (requer `pdftotext`, do poppler-utils):
+
+```bash
+python3 scripts/cnh/fetch_signs.py "Banco Nacional de Questões.pdf"   # placas (devagar, pelo limite do Commons)
+python3 scripts/cnh/build_bank.py "Banco Nacional de Questões.pdf"    # questões
+```
+
+O script confere a quantidade de questões de cada módulo (Parte 1: 371/171/575/224; Parte 2:
+41/34/48/36) e deixa de fora as 6 questões que pedem "a placa acima" de uma placa sem imagem
+disponível (R-35 e R-44), ficando 1.494 no app.
+As placas são desenhos do padrão do CONTRAN publicados no
+[Wikimedia Commons](https://commons.wikimedia.org/) em domínio público ou CC BY-SA 3.0; autor,
+licença e arquivo de cada uma estão em
+[`frontend/public/assets/placas/CREDITOS.md`](frontend/public/assets/placas/CREDITOS.md).
+As placas de serviços e turismo (SAU, TAR, THC, TNA, DEF) não têm arquivo no Commons; nessas
+questões o próprio enunciado descreve a placa.
+
+Este é um app de estudo independente, sem vínculo com o DETRAN ou a Senatran.
 
 ## Privacidade
 
 O código é público, mas os registros nunca saem do aparelho, a menos que o usuário entre numa
-conta de sincronização. O tema e o banco nacional da CNH importado não são enviados. O backup
+conta de sincronização. O tema não é enviado. O backup
 JSON contém dados pessoais.

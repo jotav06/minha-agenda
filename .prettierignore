@@ -4,3 +4,8 @@ dev-dist
 coverage
 backend
 package-lock.json
+
+# Gerado por scripts/cnh/build_bank.py: fica compacto.
+frontend/src/features/cnh/data/bnq-v1.json
+# Gerado por scripts/cnh/fetch_signs.py.
+frontend/public/assets/placas/CREDITOS.md

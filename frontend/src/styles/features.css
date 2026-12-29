@@ -6,29 +6,13 @@
   grid-column: 1 / -1;
 }
 
-.welcome {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 22px;
-  border-radius: var(--radius);
-  background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
-  color: #fff;
-  box-shadow: var(--shadow);
-}
-
 .welcome h2 {
-  font-size: 22px;
+  font-size: 26px;
 }
 
 .welcome p {
   margin: 4px 0 0;
-  opacity: 0.88;
-}
-
-.welcome .icon {
-  opacity: 0.9;
+  color: var(--muted);
 }
 
 .quick-actions {

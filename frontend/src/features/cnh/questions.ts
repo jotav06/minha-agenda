@@ -1,77 +1,80 @@
-import { z } from 'zod';
 import type { AgendaRecord, StudyRecord } from '../../db/types';
 import { toNumber } from '../../lib/forms';
-import baseBank from './data/base.json';
-import illustratedBank from './data/illustrated.json';
-import mosaicBank from './data/mosaic.json';
+
+/**
+ * Formato de `data/bnq-v1.json`, gerado por `scripts/cnh/build_bank.py` a partir do
+ * PDF oficial do Banco Nacional de Questões (Senatran, versão 1.0).
+ */
+export interface RawQuestion {
+  /** `BNQ-P{parte}-M{módulo}-{número}`, como no PDF. */
+  id: string;
+  /** Módulo (1 a 4). */
+  m: number;
+  /** Dificuldade: 0 fácil, 1 intermediária, 2 difícil. */
+  d: number;
+  q: string;
+  /** Alternativa correta. */
+  c: string;
+  /** As três alternativas incorretas. */
+  w: string[];
+  /** Comentário oficial. */
+  e: string;
+  /** Códigos das placas citadas (ex.: R-1). */
+  p?: string[];
+}
+
+export interface RawBank {
+  source: string;
+  modules: string[];
+  /** Placas com imagem em `public/assets/placas/`. */
+  images: string[];
+  questions: RawQuestion[];
+}
 
 export interface Question {
-  id: string | number;
+  id: string;
   category: string;
+  difficulty: number;
   q: string;
   /** Alternativas; `correct` é o índice da certa. */
   a: string[];
   correct: number;
   explanation: string;
-  image?: string | null;
-  imageAlt?: string;
-  origin?: string;
-  sourceTitle?: string;
-  sourceUrl?: string | null;
-  sourceCode?: string | null;
+  plates: string[];
+  images: string[];
 }
 
-export const MOSAIC_BANK = mosaicBank as Question[];
-/** Questões autorais incluídas no app (182). Não são questões oficiais do DETRAN. */
-export const BUILT_IN_BANK: Question[] = [
-  ...(baseBank as Question[]),
-  ...(illustratedBank as Question[]),
-  ...MOSAIC_BANK
-];
-
+export const DIFFICULTY = ['Fácil', 'Intermediária', 'Difícil'] as const;
+export const BANK_SOURCE = 'Banco Nacional de Questões — v1.0 (Senatran)';
 export const SIMULATION_PREFIX = 'Simulado CNH — ';
 
-const nationalQuestion = z.object({
-  id: z.string().regex(/^BNQ-P[12]-M[1-4]-\d+$/),
-  part: z.unknown().optional(),
-  module: z.string().optional(),
-  difficulty: z.unknown().optional(),
-  question: z.string().trim().min(1).max(1200),
-  correctAnswer: z.string().trim().min(1),
-  wrongAnswers: z.array(z.string().trim().min(1)).length(3),
-  explanation: z.string().max(2500),
-  plateCode: z.string().nullish()
-});
-const nationalBank = z.object({
-  source: z.string().optional(),
-  questions: z.array(nationalQuestion).min(1).max(2500)
-});
+const signUrl = (code: string) => `${import.meta.env.BASE_URL}assets/placas/${code}.png`;
 
-export class NationalBankError extends Error {}
-
-/** Valida o Banco Nacional (JSON convertido pelo usuário) e o converte para `Question`. */
-export function parseNationalBank(data: unknown): Question[] {
-  const result = nationalBank.safeParse(data);
-  if (!result.success) throw new NationalBankError('Arquivo de questões incompatível');
-  const ids = new Set<string>();
-  return result.data.questions.map(x => {
-    if (ids.has(x.id)) throw new NationalBankError(`Questão repetida: ${x.id}`);
-    ids.add(x.id);
-    const plate = x.plateCode ? MOSAIC_BANK.find(p => p.sourceCode === x.plateCode) : undefined;
+/** Converte o banco gerado; a alternativa correta fica em 0 até o simulado embaralhar. */
+export function fromRaw(bank: RawBank): Question[] {
+  const withImage = new Set(bank.images);
+  return bank.questions.map(x => {
+    const plates = x.p ?? [];
     return {
       id: x.id,
-      category: x.module ?? 'CNH',
-      q: x.question,
-      a: [x.correctAnswer, ...x.wrongAnswers],
+      category: bank.modules[x.m - 1] ?? 'CNH',
+      difficulty: x.d,
+      q: x.q,
+      a: [x.c, ...x.w],
       correct: 0,
-      explanation: x.explanation,
-      image: plate?.image ?? null,
-      imageAlt: plate ? `Representação esquemática da placa ${x.plateCode ?? ''}` : undefined,
-      origin: 'banco-nacional',
-      sourceTitle: 'Banco Nacional de Questões — versão 1.0',
-      sourceCode: x.plateCode ?? null
+      explanation: x.e,
+      plates,
+      images: plates.filter(p => withImage.has(p)).map(signUrl)
     };
   });
+}
+
+let cache: Promise<Question[]> | undefined;
+
+/** Baixa o banco oficial (≈1.500 questões) só quando o simulado é aberto. */
+export function loadOfficialBank(): Promise<Question[]> {
+  cache ??= import('./data/bnq-v1.json').then(m => fromRaw(m.default));
+  return cache;
 }
 
 export function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {
@@ -83,7 +86,20 @@ export function shuffle<T>(items: readonly T[], random: () => number = Math.rand
   return copy;
 }
 
-export type QuizMode = 'all' | 'illustrated' | 'mistakes';
+/** Embaralha as alternativas e recalcula o índice da correta. */
+export function shuffleChoices(question: Question, random: () => number = Math.random): Question {
+  const order = shuffle(
+    question.a.map((_, i) => i),
+    random
+  );
+  return {
+    ...question,
+    a: order.map(i => question.a[i] ?? ''),
+    correct: order.indexOf(question.correct)
+  };
+}
+
+export type QuizMode = 'all' | 'signs' | 'mistakes';
 
 const isCnhStudy = (r: AgendaRecord): r is StudyRecord => r.type === 'study' && r.area === 'CNH';
 
@@ -97,9 +113,11 @@ export function buildQuiz(
   random?: () => number
 ): Question[] {
   let pool = bank.filter(q => options.category === 'all' || q.category === options.category);
-  if (options.mode === 'illustrated') pool = pool.filter(q => q.image);
+  if (options.mode === 'signs') pool = pool.filter(q => q.images.length > 0);
   if (options.mode === 'mistakes') pool = pool.filter(q => options.missed.has(q.id));
-  return shuffle(pool, random).slice(0, Math.min(options.size, pool.length));
+  return shuffle(pool, random)
+    .slice(0, Math.min(options.size, pool.length))
+    .map(q => shuffleChoices(q, random));
 }
 
 export interface CategoryStats {
