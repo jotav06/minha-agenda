@@ -15,6 +15,7 @@ Agenda pessoal offline de treinos, estudos, inglês e CNH. É HTML, CSS e JavaSc
 - Servidor local: `npm run serve` (ou `python3 -m http.server 8000`) e abra http://localhost:8000/. Não abra via `file://`, pois a PWA e o IndexedDB têm restrições.
 - Testes: `npm test` (Node 20+). Formatação: `npm install` uma vez, depois `npm run format` antes de commitar. O CI confere com `npm run format:check`.
 - Arquivos novos carregados pelo `index.html` precisam entrar também na lista `ASSETS` do `service-worker.js`; um teste verifica isso.
+- API opcional de sincronização em [`backend/`](backend/README.md) (FastAPI, PostgreSQL). O app funciona sem ela.
 - O banco IndexedDB continua `minha-agenda-v2` (versão 1) e o backup JSON, no formato 3. Não altere esses valores sem uma migração.
 
 ## Versão 4.4 — manutenção
