@@ -7,6 +7,9 @@ import { hrefFor, MOBILE_ROUTES, ROUTES, useHashRoute, type RouteId } from './ro
 import { UpdatePrompt } from './UpdatePrompt';
 import { useInstallPrompt } from './useInstallPrompt';
 import { useThemeSync } from './useTheme';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/database';
+import { getAccount } from '../sync/account';
 import { useAutoSync } from '../sync/controller';
 
 // Só o Início vai no carregamento inicial; as outras telas são baixadas ao abrir
@@ -34,6 +37,7 @@ const PAGES: Record<RouteId, ComponentType> = {
 export function App() {
   useThemeSync();
   useAutoSync();
+  const synced = useLiveQuery(async () => !IS_DEMO && (await getAccount(db)) !== undefined, []);
   const route = useHashRoute();
   const { canInstall, install } = useInstallPrompt();
   const Page = PAGES[route];
@@ -73,7 +77,9 @@ export function App() {
       <footer>
         {IS_DEMO
           ? 'Demonstração · dados fictícios · nada aqui altera seus registros'
-          : 'Agenda pessoal · funciona offline · seus dados ficam neste aparelho'}
+          : synced
+            ? 'Agenda pessoal · funciona offline · sincronizada com sua conta'
+            : 'Agenda pessoal · funciona offline · seus dados ficam neste aparelho'}
       </footer>
 
       <nav className="bottom-nav" aria-label="Navegação rápida">
