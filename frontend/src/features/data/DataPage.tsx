@@ -10,6 +10,7 @@ import {
   MAX_BACKUP_BYTES
 } from '../../lib/backup';
 import { today } from '../../lib/dates';
+import { SyncCard } from '../../sync/SyncCard';
 
 type Persistence = 'unsupported' | 'persisted' | 'best-effort';
 
@@ -57,13 +58,15 @@ export function DataPage() {
     <div className="page">
       <PageHeader
         title="Dados e backup"
-        intro="Seus registros ficam neste aparelho, no IndexedDB."
+        intro="Seus registros ficam neste aparelho e, se você quiser, numa conta sincronizada."
       />
       <div className="grid-2">
+        <SyncCard />
+
         <Card title="Backup">
           <p>
-            Não há sincronização automática. Exporte um backup regularmente: limpar os dados do
-            navegador apaga o histórico. Backups das versões 2 a 5 são compatíveis.
+            Sem uma conta sincronizada, exporte um backup regularmente: limpar os dados do navegador
+            apaga o histórico. Backups das versões 2 a 5 são compatíveis.
           </p>
           <div className="actions">
             <Button onClick={() => void exportBackup()}>Exportar backup JSON</Button>
@@ -128,8 +131,9 @@ export function DataPage() {
 
         <Card title="Privacidade">
           <p>
-            O código é público no GitHub, mas seus registros nunca saem deste aparelho. O arquivo de
-            backup contém dados pessoais: guarde-o com cuidado.
+            O código é público no GitHub. Seus registros só saem deste aparelho se você entrar numa
+            conta de sincronização; nesse caso, uma cópia fica na API. O arquivo de backup contém
+            dados pessoais: guarde-o com cuidado.
           </p>
         </Card>
       </div>

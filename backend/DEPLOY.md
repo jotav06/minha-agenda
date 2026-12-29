@@ -21,7 +21,17 @@ sincronizar entre aparelhos.
 3. Quando pedir, preencha `DATABASE_URL` com a string do Neon.
 4. A cada deploy, o comando de início roda `alembic upgrade head` antes de subir o uvicorn.
 
-## 3. Verificar
+## 3. Ligar o app à API
+
+1. No GitHub, em **Settings → Secrets and variables → Actions → Variables**, crie a variável
+   `API_URL` com o endereço do serviço no Render (ex.: `https://minha-agenda-api.onrender.com`,
+   sem barra no fim). Não é segredo: o endereço fica visível no app publicado.
+2. Rode de novo o workflow **Deploy no GitHub Pages** (Actions → Run workflow). A build passa a
+   vir com o endereço preenchido na tela **Dados → Sincronização**.
+
+Sem a variável o app funciona igual; o endereço pode ser digitado na própria tela.
+
+## 4. Verificar
 
 ```bash
 curl https://minha-agenda-api.onrender.com/api/health     # {"status":"ok"}
@@ -49,3 +59,4 @@ em produção, use um provedor com API HTTP ou um plano pago.
 - [ ] Fluxo completo testado em `/docs` com conta fictícia.
 - [ ] Backup do Neon conferido (o plano gratuito mantém histórico de restauração limitado).
 - [ ] Sincronização no frontend testada com dois aparelhos, incluindo conflito e modo offline.
+- [ ] Backup JSON exportado do celular antes da primeira sincronização.

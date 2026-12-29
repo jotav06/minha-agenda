@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi.testclient import TestClient
 
 from .conftest import register
@@ -18,7 +20,7 @@ def test_create_update_and_conflict(client: TestClient) -> None:
     # Outro aparelho tenta criar o mesmo item: conflito com a versão do servidor.
     duplicate = client.put(URL, json={"base_revision": 0, "data": item("outro")}, headers=headers)
     assert duplicate.status_code == 409
-    assert duplicate.json()["current"] == {"revision": 1, "data": item("v1")}
+    assert duplicate.json()["current"] == {"revision": 1, "data": item("v1"), "deleted": False}
 
     second = client.put(URL, json={"base_revision": 1, "data": item("v2")}, headers=headers)
     assert second.json()["revision"] == 2
@@ -85,3 +87,119 @@ def test_invalid_payloads(client: TestClient) -> None:
 def test_sync_requires_authentication(client: TestClient) -> None:
     assert client.get("/api/sync/records").status_code == 401
     assert client.put(URL, json={"base_revision": 0, "data": item()}).status_code == 401
+
+
+BATCH = "/api/sync/records"
+
+
+def change(
+    item_id: str, base: int, notes: str | None = "", deleted: bool = False
+) -> dict[str, object]:
+    body: dict[str, object] = {"id": item_id, "base_revision": base}
+    if deleted:
+        body["deleted"] = True
+    else:
+        body["data"] = {"id": item_id, "type": "workout", "notes": notes}
+    return body
+
+
+def pull(
+    client: TestClient, headers: dict[str, str], after: int = 0, limit: int = 500
+) -> dict[str, Any]:
+    response = client.get(BATCH, params={"after": after, "limit": limit}, headers=headers)
+    assert response.status_code == 200, response.text
+    return response.json()  # type: ignore[no-any-return]
+
+
+def test_batch_saves_each_change_and_reports_conflicts(client: TestClient) -> None:
+    headers = register(client)
+    first = client.post(BATCH, json={"changes": [change("a", 0), change("b", 0)]}, headers=headers)
+    assert [r["status"] for r in first.json()["results"]] == ["saved", "saved"]
+
+    # "b" desatualizado não impede "a" nem "c".
+    second = client.post(
+        BATCH,
+        json={"changes": [change("a", 1, "v2"), change("b", 0, "velho"), change("c", 0)]},
+        headers=headers,
+    ).json()["results"]
+    assert second[0] == {"id": "a", "status": "saved", "revision": 2, "seq": second[0]["seq"]}
+    assert second[1]["status"] == "conflict"
+    assert second[1]["current"]["revision"] == 1
+    assert second[2]["status"] == "saved"
+    assert len(pull(client, headers)["items"]) == 3
+
+
+def test_pull_is_incremental_and_paginated(client: TestClient) -> None:
+    headers = register(client)
+    client.post(BATCH, json={"changes": [change(i, 0) for i in "abcde"]}, headers=headers)
+
+    page = pull(client, headers, limit=2)
+    assert [i["id"] for i in page["items"]] == ["a", "b"]
+    assert page["has_more"] is True
+    seen = [i["id"] for i in page["items"]]
+    while page["has_more"]:
+        page = pull(client, headers, after=page["next_after"], limit=2)
+        seen += [i["id"] for i in page["items"]]
+    assert seen == list("abcde")
+
+    # Depois do cursor, só chega o que mudou.
+    cursor = page["next_after"]
+    assert pull(client, headers, after=cursor)["items"] == []
+    client.post(BATCH, json={"changes": [change("c", 1, "nova")]}, headers=headers)
+    [changed] = pull(client, headers, after=cursor)["items"]
+    assert changed["id"] == "c"
+    assert changed["data"]["notes"] == "nova"
+    assert changed["seq"] > cursor
+
+
+def test_deletion_leaves_a_tombstone_that_can_be_revived(client: TestClient) -> None:
+    headers = register(client)
+    client.post(BATCH, json={"changes": [change("a", 0)]}, headers=headers)
+    cursor = pull(client, headers)["next_after"]
+
+    [deleted] = client.post(
+        BATCH, json={"changes": [change("a", 1, deleted=True)]}, headers=headers
+    ).json()["results"]
+    assert deleted["revision"] == 2
+    [tombstone] = pull(client, headers, after=cursor)["items"]
+    assert tombstone["deleted"] is True
+    assert tombstone["data"] == {"id": "a"}
+
+    # Criar de novo com base 0 conflita e mostra a marca; com a revisão dela, revive.
+    [stale] = client.post(BATCH, json={"changes": [change("a", 0)]}, headers=headers).json()[
+        "results"
+    ]
+    assert stale["current"] == {"revision": 2, "data": {"id": "a"}, "deleted": True}
+    [revived] = client.post(
+        BATCH, json={"changes": [change("a", 2, "de volta")]}, headers=headers
+    ).json()["results"]
+    assert revived["revision"] == 3
+    assert pull(client, headers)["items"][0]["deleted"] is False
+
+
+def test_deleting_unknown_item_is_a_conflict(client: TestClient) -> None:
+    headers = register(client)
+    [result] = client.post(
+        BATCH, json={"changes": [change("x", 1, deleted=True)]}, headers=headers
+    ).json()["results"]
+    assert result == {"id": "x", "status": "conflict", "current": None}
+
+
+def test_invalid_batches(client: TestClient) -> None:
+    headers = register(client)
+    both = {**change("a", 0), "deleted": True}
+    cases = [
+        {"changes": []},
+        {"changes": [change(str(i), 0) for i in range(101)]},
+        {"changes": [change("a", 0), change("a", 0)]},
+        {"changes": [both]},
+        {"changes": [{"id": "a", "base_revision": 0}]},
+        {"changes": [{**change("a", 0), "data": {"id": "outro"}}]},
+    ]
+    for body in cases:
+        assert client.post(BATCH, json=body, headers=headers).status_code == 422, body
+    too_big = {**change("a", 0), "data": {"id": "a", "notes": "x" * 70_000}}
+    assert client.post(BATCH, json={"changes": [too_big]}, headers=headers).status_code == 413
+    # Nada foi gravado por lotes inválidos.
+    assert pull(client, headers)["items"] == []
+    assert client.post(BATCH, json={"changes": [change("a", 0)]}).status_code == 401

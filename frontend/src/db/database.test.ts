@@ -33,13 +33,21 @@ function createLegacyDatabase(name: string): Promise<void> {
 }
 
 describe('compatibilidade com o banco da versão 4.x', () => {
-  it('abre o banco existente na mesma versão e lê os dados sem migração', async () => {
+  it('atualiza o banco existente sem perder dados', async () => {
     await createLegacyDatabase('legacy-test');
     const db = new AgendaDatabase('legacy-test');
     expect(await db.records.get('w1')).toMatchObject({ exercise: 'Flexão' });
     expect((await db.settings.get('theme'))?.value).toBe('dark');
-    expect(db.verno).toBe(0.1);
-    expect(db.backendDB().version).toBe(1);
+    // Versão 2: só ganhou os stores da sincronização.
+    expect(db.verno).toBe(0.2);
+    expect(db.backendDB().version).toBe(2);
+    expect([...db.backendDB().objectStoreNames].sort()).toEqual([
+      'records',
+      'settings',
+      'syncConflicts',
+      'syncMeta',
+      'syncState'
+    ]);
     db.close();
   });
 });

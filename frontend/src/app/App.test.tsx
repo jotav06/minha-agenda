@@ -1,7 +1,8 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { db } from '../db/database';
+import { saveRecord } from '../db/repository';
 import { App } from './App';
 
 const go = async (route: string) => {
@@ -99,5 +100,55 @@ describe('Rotina editável', () => {
     const saved = await db.settings.get('routine');
     expect(saved?.value).toHaveLength(7);
     expect(screen.queryByText(/rotina de exemplo/)).not.toBeInTheDocument();
+  });
+});
+
+describe('Sincronização', () => {
+  it('entra na conta pela tela Dados e envia os registros', async () => {
+    const pushed: unknown[] = [];
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body)));
+      if (url.endsWith('/api/auth/register'))
+        return json({
+          access_token: 'tok',
+          expires_at: '2099-01-01T00:00:00Z',
+          user: { id: 'u1', email: 'eu@example.com' }
+        });
+      if (init?.method === 'POST') {
+        const { changes } = JSON.parse(init.body as string) as {
+          changes: { id: string }[];
+        };
+        pushed.push(...changes);
+        return json({
+          results: changes.map((c, i) => ({ id: c.id, status: 'saved', revision: 1, seq: i + 1 }))
+        });
+      }
+      return json({ items: [], next_after: 0, has_more: false });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    await saveRecord({
+      id: 'e1',
+      type: 'event',
+      date: '2026-12-30',
+      title: 'Dentista',
+      category: 'Pessoal'
+    });
+
+    const user = userEvent.setup();
+    render(<App />);
+    await go('dados');
+    await user.type(await screen.findByLabelText('Endereço da API'), 'https://api.example.com');
+    await user.type(screen.getByLabelText('E-mail'), 'eu@example.com');
+    await user.type(screen.getByLabelText(/^Senha/), 'senha-bem-longa');
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    expect(await screen.findByText('eu@example.com')).toBeInTheDocument();
+    expect(await screen.findByText('Tudo sincronizado.')).toBeInTheDocument();
+    expect(pushed).toEqual([expect.objectContaining({ id: 'e1', base_revision: 0 })]);
+    expect(screen.getByText('Nenhuma alteração pendente')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.example.com/api/auth/register',
+      expect.objectContaining({ method: 'POST' })
+    );
   });
 });

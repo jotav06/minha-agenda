@@ -26,6 +26,8 @@ permite sincronizar entre dispositivos.
   descanso, tarefas da faculdade, evolução física e tema claro/escuro.
 - **Dados:** backup e restauração em JSON e pedido de armazenamento persistente.
 - **Modo demonstração:** `?demo` abre o app com seis semanas de uso fictício.
+- **Sincronização opcional:** conta na API FastAPI para usar os mesmos dados em vários
+  aparelhos, com envio automático e resolução de conflitos.
 
 ## Decisões técnicas
 
@@ -42,6 +44,14 @@ permite sincronizar entre dispositivos.
   página única, e o hash funciona offline e em links diretos.
 - **Telas carregadas sob demanda.** Só o Início entra no carregamento inicial; os bancos da
   CNH são baixados ao abrir Ferramentas (e ficam no cache offline).
+- **Sincronização sem abrir mão do offline.** O app continua gravando só no IndexedDB. Cada
+  item sincronizado guarda a revisão do servidor e um hash do conteúdo; um hash diferente
+  significa que o item mudou no aparelho, e um item que sumiu foi excluído. Por isso
+  formulários, importação de backup e qualquer outro caminho entram na sincronização sem
+  ganchos no banco. O app baixa só o que mudou desde o último cursor (`seq`), envia em lotes
+  de até 100 e, se o mesmo item mudou nos dois lados, não sobrescreve nada: mostra o conflito
+  com as duas versões para o usuário escolher. A lógica é testada contra um servidor em
+  memória com as mesmas regras da API, simulando dois aparelhos.
 - **Demonstração isolada.** Com `?demo`, o app usa outro banco (`minha-agenda-demo`),
   preenchido por um gerador determinístico com datas relativas a hoje. A função que grava os
   dados recusa qualquer banco que não seja o de demonstração, e um teste garante isso. O
@@ -59,6 +69,7 @@ frontend/
     db/         banco Dexie, tipos dos registros e acesso aos dados
     features/   uma pasta por área: home, schedule, workouts, studies, progress, tools, cnh, data, demo
     lib/        datas, metas, backup e formulários (funções puras)
+    sync/       sincronização: cliente da API, motor, conta e tela
     styles/     tokens de design e estilos
     service-worker.ts
 backend/        API FastAPI (opcional)
@@ -93,5 +104,5 @@ Nacional de Questões pode ser importado pelo usuário em JSON; o arquivo não �
 
 ## Privacidade
 
-O código é público, mas os registros nunca saem do aparelho, a menos que o usuário ative a
-sincronização. O backup JSON contém dados pessoais.
+O código é público, mas os registros nunca saem do aparelho, a menos que o usuário entre numa
+conta de sincronização. O tema e o banco nacional da CNH importado não são enviados. O backup JSON contém dados pessoais.

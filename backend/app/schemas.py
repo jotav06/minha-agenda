@@ -3,7 +3,15 @@
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictInt, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StrictInt,
+    field_validator,
+    model_validator,
+)
 
 Collection = Literal["records", "settings"]
 Password = Annotated[str, Field(min_length=12, max_length=128)]
@@ -60,11 +68,16 @@ class SyncItem(BaseModel):
     id: str
     data: dict[str, Any]
     revision: int
+    deleted: bool
+    seq: int
     updated_at: datetime
 
 
 class SyncList(BaseModel):
     items: list[SyncItem]
+    # Passe como `after` na próxima chamada; `has_more` indica que há outra página.
+    next_after: int
+    has_more: bool
 
 
 class SyncPush(BaseModel):
@@ -76,14 +89,51 @@ class SyncPush(BaseModel):
 class SyncSaved(BaseModel):
     id: str
     revision: int
+    seq: int
     updated_at: datetime
 
 
 class RemoteVersion(BaseModel):
     revision: int
     data: dict[str, Any]
+    deleted: bool
 
 
 class Conflict(BaseModel):
     detail: str = "Conflito de revisão"
     current: RemoteVersion | None
+
+
+class BatchChange(BaseModel):
+    id: Annotated[str, Field(min_length=1, max_length=160)]
+    base_revision: Annotated[StrictInt, Field(ge=0)]
+    # Sem `data` e com `deleted`, o item é marcado como excluído.
+    data: dict[str, Any] | None = None
+    deleted: bool = False
+
+    @model_validator(mode="after")
+    def data_unless_deleted(self) -> "BatchChange":
+        if self.deleted == (self.data is not None):
+            raise ValueError("envie `data` para gravar ou `deleted: true` para excluir")
+        return self
+
+
+class BatchPush(BaseModel):
+    changes: Annotated[list[BatchChange], Field(min_length=1, max_length=100)]
+
+
+class BatchSaved(BaseModel):
+    id: str
+    status: Literal["saved"] = "saved"
+    revision: int
+    seq: int
+
+
+class BatchConflict(BaseModel):
+    id: str
+    status: Literal["conflict"] = "conflict"
+    current: RemoteVersion | None
+
+
+class BatchResult(BaseModel):
+    results: list[BatchSaved | BatchConflict]
