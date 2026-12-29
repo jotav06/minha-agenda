@@ -1,12 +1,18 @@
 {
   "name": "minha-agenda",
   "private": true,
-  "description": "Agenda pessoal offline (PWA): treinos, estudos, inglês e CNH",
+  "description": "Agenda pessoal offline (PWA) com API opcional de sincronização",
+  "workspaces": [
+    "frontend"
+  ],
   "scripts": {
-    "test": "node --test tests/",
+    "dev": "npm run dev -w frontend",
+    "build": "npm run build -w frontend",
+    "test": "npm test -w frontend",
+    "lint": "npm run lint -w frontend",
+    "typecheck": "npm run typecheck -w frontend",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "serve": "python3 -m http.server 8000"
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "prettier": "^3.10.3"
