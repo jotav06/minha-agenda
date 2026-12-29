@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, CheckConstraint, ForeignKey, Index, String
+from sqlalchemy import JSON, BigInteger, CheckConstraint, ForeignKey, Index, String, false
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -19,6 +19,10 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(254), unique=True)
     password_hash: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    # Contador de alterações do usuário. Cada gravação o incrementa na mesma transação,
+    # o que também bloqueia a linha: as gravações de um usuário ficam em fila e a ordem
+    # dos números é a ordem de commit, sem lacunas que um pull incremental pularia.
+    change_seq: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
 
 
 class AuthSession(Base):
@@ -54,11 +58,15 @@ class AuthAttempt(Base):
 
 
 class Item(Base):
-    """Cópia de um registro ou configuração do IndexedDB, com revisão otimista."""
+    """Cópia de um registro ou configuração do IndexedDB, com revisão otimista.
+
+    Exclusões viram marcas (`deleted`), para que os outros aparelhos fiquem sabendo.
+    """
 
     __tablename__ = "items"
     __table_args__ = (
         CheckConstraint("collection IN ('records', 'settings')", name="collection_valid"),
+        Index("ix_items_user_collection_seq", "user_id", "collection", "seq"),
     )
 
     user_id: Mapped[str] = mapped_column(
@@ -69,3 +77,6 @@ class Item(Base):
     payload: Mapped[dict[str, Any]] = mapped_column(JSON().with_variant(JSONB(), "postgresql"))
     revision: Mapped[int] = mapped_column(default=1)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    deleted: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Valor de users.change_seq na última gravação: o cursor do pull incremental.
+    seq: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")

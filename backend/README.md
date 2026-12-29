@@ -54,8 +54,9 @@ Documentação interativa em **`/docs`** (OpenAPI).
 | POST   | `/api/auth/logout`                  | Revoga o token usado (`204`)                                    |
 | POST   | `/api/auth/forgot-password`         | Envia código por e-mail; mesma resposta exista ou não a conta   |
 | POST   | `/api/auth/reset-password`          | Troca a senha e encerra todas as sessões (`204`)                |
-| GET    | `/api/sync/{records\|settings}`     | Lista os itens do usuário                                       |
-| PUT    | `/api/sync/{records\|settings}/{id}` | Grava com `base_revision`; `409` em conflito                   |
+| GET    | `/api/sync/{records\|settings}`     | Alterações depois de `?after=` (paginado, inclui exclusões)    |
+| POST   | `/api/sync/{records\|settings}`     | Até 100 gravações ou exclusões; um resultado por item          |
+| PUT    | `/api/sync/{records\|settings}/{id}` | Grava um item com `base_revision`; `409` em conflito           |
 
 ### Exemplo de sincronização
 
@@ -67,8 +68,34 @@ Authorization: Bearer <token>
 → 200 {"id": "workout-1", "revision": 1, "updated_at": "..."}
 
 # Outro aparelho, ainda baseado na revisão 0:
-→ 409 {"detail": "Conflito de revisão", "current": {"revision": 1, "data": {...}}}
+→ 409 {"detail": "Conflito de revisão", "current": {"revision": 1, "data": {...}, "deleted": false}}
 ```
+
+### Pull incremental e exclusões
+
+Cada gravação recebe um `seq` crescente por usuário. O aparelho guarda o maior que já viu e
+pede só o que veio depois:
+
+```http
+GET /api/sync/records?after=120&limit=500
+→ 200 {"items": [{"id": "...", "revision": 3, "deleted": false, "seq": 121, ...}],
+       "next_after": 121, "has_more": false}
+```
+
+Excluir deixa uma marca (`deleted: true`), para que os outros aparelhos também apaguem:
+
+```http
+POST /api/sync/records
+{"changes": [{"id": "workout-1", "base_revision": 2, "deleted": true},
+             {"id": "study-9", "base_revision": 0, "data": {"id": "study-9", ...}}]}
+→ 200 {"results": [{"id": "workout-1", "status": "saved", "revision": 3, "seq": 122},
+                   {"id": "study-9", "status": "conflict", "current": {...}}]}
+```
+
+O `seq` é incrementado na linha do usuário dentro da transação. Esse `UPDATE` bloqueia a
+linha até o commit, então as gravações de um mesmo usuário entram em fila e a ordem dos `seq`
+é a ordem em que se tornam visíveis: um pull nunca pula uma gravação que ainda não tinha
+terminado.
 
 ## Estrutura
 
@@ -89,8 +116,6 @@ tests/         pytest
 
 ## Limitações conhecidas
 
-- Sem exclusão sincronizada (tombstones) e sem paginação no `GET /api/sync`: entram junto com
-  a sincronização no frontend.
 - Sem verificação de e-mail no cadastro.
 - No plano gratuito do Render a API hiberna após inatividade; a primeira requisição pode levar
   cerca de um minuto. O app continua funcionando offline nesse meio-tempo.

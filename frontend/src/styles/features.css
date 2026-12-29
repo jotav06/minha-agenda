@@ -315,3 +315,30 @@ details summary {
   cursor: pointer;
   text-decoration: underline;
 }
+
+/* Sincronização */
+.sync-facts {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.conflicts {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--stroke);
+}
+
+.conflicts h4 {
+  margin: 0 0 4px;
+}
+
+.conflict-row {
+  flex-wrap: wrap;
+}
+
+.conflict-row .list-main {
+  display: grid;
+  gap: 4px;
+}

@@ -7,6 +7,7 @@ import { hrefFor, MOBILE_ROUTES, ROUTES, useHashRoute, type RouteId } from './ro
 import { UpdatePrompt } from './UpdatePrompt';
 import { useInstallPrompt } from './useInstallPrompt';
 import { useThemeSync } from './useTheme';
+import { useAutoSync } from '../sync/controller';
 
 // Só o Início vai no carregamento inicial; as outras telas são baixadas ao abrir
 // (e ficam no cache offline). Ferramentas inclui os bancos da CNH.
@@ -32,6 +33,7 @@ const PAGES: Record<RouteId, ComponentType> = {
 
 export function App() {
   useThemeSync();
+  useAutoSync();
   const route = useHashRoute();
   const { canInstall, install } = useInstallPrompt();
   const Page = PAGES[route];
