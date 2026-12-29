@@ -100,7 +100,9 @@ export function WorkoutsPage() {
 
       <Card title="Histórico de exercícios">
         {history.length === 0 ? (
-          <EmptyState>Nenhum exercício registrado ainda.</EmptyState>
+          <EmptyState icon="dumbbell">
+            Nenhum exercício registrado ainda. Use o formulário para começar.
+          </EmptyState>
         ) : (
           <ul className="list">
             {history.map(r => (

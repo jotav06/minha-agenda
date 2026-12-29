@@ -1,4 +1,5 @@
 import { PageHeader } from '../../components/ui';
+import { Icon } from '../../components/Icon';
 import { hrefFor } from '../../app/routes';
 import { CnhQuiz } from '../cnh/CnhQuiz';
 import { CollegeTasks } from './CollegeTasks';
@@ -17,10 +18,16 @@ export function ToolsPage() {
       />
       <nav className="quick-actions mobile-only" aria-label="Outras seções">
         <a href={hrefFor('progresso')}>
-          <span aria-hidden="true">↗</span>Progresso
+          <span className="quick-icon">
+            <Icon name="trending" />
+          </span>
+          Progresso
         </a>
         <a href={hrefFor('dados')}>
-          <span aria-hidden="true">⇅</span>Dados e backup
+          <span className="quick-icon">
+            <Icon name="database" />
+          </span>
+          Dados e backup
         </a>
       </nav>
       <div className="grid-2">

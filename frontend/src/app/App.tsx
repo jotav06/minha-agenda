@@ -1,5 +1,7 @@
 import { lazy, Suspense, type ComponentType } from 'react';
+import { Icon } from '../components/Icon';
 import { Button } from '../components/ui';
+import { SyncBadge } from '../sync/SyncBadge';
 import { HomePage } from '../features/home/HomePage';
 import { IS_DEMO } from './demo';
 import { DemoBanner } from './DemoBanner';
@@ -45,24 +47,38 @@ export function App() {
   return (
     <>
       {IS_DEMO && <DemoBanner />}
-      <header className="hero">
-        <div className="hero-inner">
-          <div>
-            <small>ROTINA · v{__APP_VERSION__}</small>
-            <h1>Minha Agenda</h1>
-            <p>Pequenos passos, semana após semana.</p>
+      <header className="app-bar">
+        <div className="app-bar-inner">
+          <div className="brand">
+            <span className="brand-mark">
+              <Icon name="sparkle" size={18} />
+            </span>
+            <div>
+              <h1>Minha Agenda</h1>
+              <p className="brand-tagline">Pequenos passos, semana após semana.</p>
+            </div>
           </div>
-          {canInstall && !IS_DEMO && (
-            <Button variant="secondary" className="btn-small" onClick={() => void install()}>
-              Instalar app
-            </Button>
-          )}
+          <div className="app-bar-actions">
+            <SyncBadge />
+            {canInstall && !IS_DEMO && (
+              <Button
+                variant="secondary"
+                className="btn-small"
+                aria-label="Instalar app"
+                onClick={() => void install()}
+              >
+                <Icon name="download" size={16} />
+                <span className="install-label">Instalar</span>
+              </Button>
+            )}
+          </div>
         </div>
       </header>
 
       <nav className="top-nav" aria-label="Navegação principal">
         {ROUTES.map(r => (
           <a key={r.id} href={hrefFor(r.id)} aria-current={r.id === route ? 'page' : undefined}>
+            <Icon name={r.icon} size={18} />
             {r.label}
           </a>
         ))}
@@ -75,6 +91,7 @@ export function App() {
       </main>
 
       <footer>
+        v{__APP_VERSION__} ·{' '}
         {IS_DEMO
           ? 'Demonstração · dados fictícios · nada aqui altera seus registros'
           : synced
@@ -88,7 +105,7 @@ export function App() {
           if (!r) return null;
           return (
             <a key={id} href={hrefFor(id)} aria-current={id === route ? 'page' : undefined}>
-              <span aria-hidden="true">{r.icon}</span>
+              <Icon name={r.icon} size={22} />
               {r.label}
             </a>
           );

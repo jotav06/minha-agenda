@@ -146,6 +146,10 @@ describe('Sincronização', () => {
     expect(await screen.findByText('Tudo sincronizado.')).toBeInTheDocument();
     expect(pushed).toEqual([expect.objectContaining({ id: 'e1', base_revision: 0 })]);
     expect(screen.getByText('Nenhuma alteração pendente')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sincronização: Sincronizado' })).toHaveAttribute(
+      'href',
+      '#/dados'
+    );
     expect(fetchMock).toHaveBeenCalledWith(
       'https://api.example.com/api/auth/register',
       expect.objectContaining({ method: 'POST' })

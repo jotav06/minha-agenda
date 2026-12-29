@@ -111,7 +111,9 @@ export function StudiesPage() {
 
       <Card title="Histórico recente">
         {history.length === 0 ? (
-          <EmptyState>Nenhum estudo registrado ainda.</EmptyState>
+          <EmptyState icon="book">
+            Nenhum estudo registrado ainda. Use o formulário para começar.
+          </EmptyState>
         ) : (
           <ul className="list">
             {history.map(r => (

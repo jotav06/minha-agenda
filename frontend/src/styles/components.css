@@ -105,12 +105,24 @@
 }
 
 .empty {
-  margin: 0;
-  padding: 16px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 20px 16px;
   border: 1px dashed var(--stroke);
   border-radius: var(--radius-sm);
   color: var(--muted);
   text-align: center;
+}
+
+.empty .icon {
+  color: var(--primary);
+  opacity: 0.8;
+}
+
+.empty p {
+  margin: 0;
+  max-width: 34ch;
 }
 
 .status {
@@ -183,6 +195,20 @@
 
 .stat strong {
   font-size: 28px;
+}
+
+.stat-goal {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.stat .progress {
+  height: 6px;
+}
+
+.icon {
+  flex-shrink: 0;
 }
 
 .progress {

@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
+import type { IconName } from '../components/Icon';
 
 export const ROUTES = [
-  { id: 'inicio', label: 'Início', icon: '⌂' },
-  { id: 'agenda', label: 'Agenda', icon: '▦' },
-  { id: 'treinos', label: 'Treinos', icon: '◉' },
-  { id: 'estudos', label: 'Estudos', icon: '✎' },
-  { id: 'progresso', label: 'Progresso', icon: '↗' },
-  { id: 'ferramentas', label: 'Ferramentas', icon: '✦' },
-  { id: 'dados', label: 'Dados', icon: '⇅' }
-] as const;
+  { id: 'inicio', label: 'Início', icon: 'home' },
+  { id: 'agenda', label: 'Agenda', icon: 'calendar' },
+  { id: 'treinos', label: 'Treinos', icon: 'dumbbell' },
+  { id: 'estudos', label: 'Estudos', icon: 'book' },
+  { id: 'progresso', label: 'Progresso', icon: 'trending' },
+  { id: 'ferramentas', label: 'Ferramentas', icon: 'grid' },
+  { id: 'dados', label: 'Dados', icon: 'database' }
+] as const satisfies readonly { id: string; label: string; icon: IconName }[];
 
 export type RouteId = (typeof ROUTES)[number]['id'];
 

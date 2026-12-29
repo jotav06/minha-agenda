@@ -40,7 +40,7 @@ export function CollegeTasks() {
       </form>
       <div className="subheading">
         {tasks.length === 0 ? (
-          <EmptyState>Nenhuma tarefa cadastrada.</EmptyState>
+          <EmptyState icon="calendar">Nenhuma tarefa cadastrada.</EmptyState>
         ) : (
           <ul className="list">
             {tasks.map(t => (

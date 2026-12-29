@@ -45,7 +45,8 @@ textarea {
 }
 
 :focus-visible {
-  outline: none;
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
   box-shadow: var(--focus);
 }
 
@@ -87,4 +88,9 @@ input[type='file'] {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* A barra do app fica fixa no topo: rolagens e o foco do teclado param abaixo dela. */
+html {
+  scroll-padding-top: calc(76px + env(safe-area-inset-top));
 }

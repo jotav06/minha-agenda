@@ -44,7 +44,9 @@ export function Physical() {
       </form>
       <div className="subheading">
         {rows.length === 0 ? (
-          <EmptyState>Nenhuma medida registrada.</EmptyState>
+          <EmptyState icon="trending">
+            Nenhuma medida registrada. Registre a primeira para acompanhar a evolução.
+          </EmptyState>
         ) : (
           <ul className="list">
             {rows.map(r => (

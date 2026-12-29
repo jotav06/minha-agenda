@@ -1,4 +1,5 @@
-import { Card } from '../../components/ui';
+import { Icon } from '../../components/Icon';
+import { Card, ProgressBar } from '../../components/ui';
 import { useAllRecords, useSetting } from '../../db/repository';
 import { formatDate, greeting, weekStart } from '../../lib/dates';
 import { DEFAULT_GOALS, weeklyCounts } from '../../lib/stats';
@@ -28,7 +29,7 @@ export function HomePage() {
           <h2>{greeting()}</h2>
           <p>Semana desde {formatDate(week)} · um dia de cada vez.</p>
         </div>
-        <span aria-hidden="true">✦</span>
+        <Icon name="sparkle" size={30} />
       </div>
 
       <div className="stats">
@@ -36,21 +37,36 @@ export function HomePage() {
           <div className="stat" key={label}>
             <small>{label}</small>
             <strong>
-              {value}/{goal}
+              {value}
+              <span className="stat-goal">/{goal}</span>
             </strong>
+            <ProgressBar
+              value={value}
+              goal={goal}
+              label={`${label}: ${String(value)} de ${String(goal)}`}
+            />
           </div>
         ))}
       </div>
 
       <nav className="quick-actions" aria-label="Atalhos">
         <a href={hrefFor('treinos')}>
-          <span aria-hidden="true">◉</span>Registrar treino
+          <span className="quick-icon">
+            <Icon name="dumbbell" />
+          </span>
+          Registrar treino
         </a>
         <a href={hrefFor('estudos')}>
-          <span aria-hidden="true">✎</span>Registrar estudo
+          <span className="quick-icon">
+            <Icon name="book" />
+          </span>
+          Registrar estudo
         </a>
         <a href={hrefFor('progresso')}>
-          <span aria-hidden="true">↗</span>Ver progresso
+          <span className="quick-icon">
+            <Icon name="trending" />
+          </span>
+          Ver progresso
         </a>
       </nav>
 
