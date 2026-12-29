@@ -1,101 +1,90 @@
-# Minha Agenda — PWA
+# Minha Agenda
 
-Agenda pessoal offline de treinos, estudos, inglês e CNH. É HTML, CSS e JavaScript puro, sem etapa de build. A versão atual fica em [`version.js`](version.js).
+PWA **offline-first** para organizar treinos, estudos (inglês, CNH, faculdade), metas semanais
+e compromissos. Funciona sem internet e guarda os dados no próprio aparelho; uma API opcional
+permite sincronizar entre dispositivos.
 
-## Publicar no GitHub Pages
+**Demo:** https://jotav06.github.io/minha-agenda/
 
-1. Crie um repositório no GitHub. No plano gratuito, o GitHub Pages exige repositório público.
-2. Envie o repositório inteiro. O site é servido a partir da raiz; `node_modules/` não é versionado e as pastas `backend/` e `tests/` não afetam o app.
-3. Vá em Settings → Pages → Deploy from a branch → main → /(root) → Save.
-4. Abra `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/` no Chrome Android e use o menu Instalar aplicativo.
-5. **A cada publicação, aumente a versão em `version.js`.** O service worker usa esse número no nome do cache. Quem estiver com o app aberto verá o aviso **Nova versão disponível** e decide quando atualizar.
+| Camada    | Stack                                                                                              |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| Frontend  | React 19 · TypeScript (strict) · Vite · Dexie (IndexedDB) · Zod · Workbox                          |
+| Backend   | FastAPI · Pydantic v2 · SQLAlchemy 2.0 · Alembic · PostgreSQL — veja [backend/](backend/README.md) |
+| Qualidade | Vitest · Testing Library · ESLint (typescript-eslint strict) · Prettier · pytest · ruff · mypy     |
+| Deploy    | GitHub Pages via GitHub Actions · API no Render · banco no Neon                                    |
+
+## Funcionalidades
+
+- **Início:** metas da semana, rotina do dia com checklist e painel configurável.
+- **Agenda:** rotina por dia da semana e calendário mensal com compromissos e prazos.
+- **Treinos e estudos:** registro com histórico; plano de treino sugerido por dia.
+- **Progresso:** gráficos dos últimos 7 dias e metas semanais editáveis.
+- **Ferramentas:** simulados da CNH (182 questões autorais, com ilustrações, revisão de erros
+  e desempenho por assunto), flashcards com revisão espaçada, Pomodoro, cronômetro de
+  descanso, tarefas da faculdade, evolução física e tema claro/escuro.
+- **Dados:** backup e restauração em JSON e pedido de armazenamento persistente.
+
+## Decisões técnicas
+
+- **Offline-first de verdade.** Todos os dados ficam no IndexedDB; o service worker
+  (Workbox, modo `injectManifest`) pré-carrega a build inteira. A API é opcional.
+- **Compatibilidade com os dados existentes.** O app abre o mesmo banco `minha-agenda-v2`, na
+  mesma versão nativa (Dexie `0.1` = IndexedDB `1`), e lê backups das versões 2 e 3. Um teste
+  cria o banco como a versão antiga fazia e confirma a leitura.
+- **Atualização controlada pelo usuário.** A versão nova é instalada em segundo plano e só
+  assume quando o usuário toca em **Atualizar**, para a página aberta não misturar arquivos de
+  versões diferentes. O service worker mantém o nome `service-worker.js` da versão 4.x, então
+  quem já tinha o app instalado recebe a nova versão pelo mesmo aviso.
+- **Navegação por hash** (`#/treinos`): o GitHub Pages não redireciona rotas de um app de
+  página única, e o hash funciona offline e em links diretos.
+- **Telas carregadas sob demanda.** Só o Início entra no carregamento inicial; os bancos da
+  CNH são baixados ao abrir Ferramentas (e ficam no cache offline).
+- **Lógica fora dos componentes.** Metas, calendário, simulados, flashcards e backup são
+  funções puras com testes unitários.
+
+## Estrutura
+
+```
+frontend/
+  src/
+    app/        shell, rotas, aviso de atualização, instalação, tema
+    components/ componentes de interface compartilhados
+    db/         banco Dexie, tipos dos registros e acesso aos dados
+    features/   uma pasta por área: home, schedule, workouts, studies, progress, tools, cnh, data
+    lib/        datas, metas, backup e formulários (funções puras)
+    styles/     tokens de design e estilos
+    service-worker.ts
+backend/        API FastAPI (opcional)
+```
 
 ## Desenvolvimento
 
-- Servidor local: `npm run serve` (ou `python3 -m http.server 8000`) e abra http://localhost:8000/. Não abra via `file://`, pois a PWA e o IndexedDB têm restrições.
-- Testes: `npm test` (Node 20+). Formatação: `npm install` uma vez, depois `npm run format` antes de commitar. O CI confere com `npm run format:check`.
-- Arquivos novos carregados pelo `index.html` precisam entrar também na lista `ASSETS` do `service-worker.js`; um teste verifica isso.
-- API opcional de sincronização em [`backend/`](backend/README.md) (FastAPI, PostgreSQL). O app funciona sem ela.
-- O banco IndexedDB continua `minha-agenda-v2` (versão 1) e o backup JSON, no formato 3. Não altere esses valores sem uma migração.
+Requer Node 20.19+.
 
-## Versão 4.4 — manutenção
+```bash
+npm install
+npm run dev          # http://localhost:5173/minha-agenda/
+npm test             # testes unitários e de componentes
+npm run lint && npm run typecheck
+npm run build        # gera frontend/dist
+```
 
-- Código-fonte formatado e legível (Prettier), sem mudança de comportamento.
-- Versão em um único lugar (`version.js`), exibida no cabeçalho e usada no cache offline.
-- Aviso de nova versão: a atualização só é aplicada quando o usuário toca em **Atualizar**, evitando misturar arquivos de versões diferentes. Na primeira atualização a partir da 4.3, a troca é automática, como antes.
-- O service worker só remove os caches deste app (no GitHub Pages, todos os repositórios do usuário compartilham a mesma origem).
-- Nenhuma alteração no IndexedDB, nos registros ou no formato do backup.
+## Publicação
 
-## Armazenamento e backup
+Cada push na `main` roda os testes e publica `frontend/dist` no GitHub Pages
+([workflow](.github/workflows/deploy-pages.yml)). Em **Settings → Pages**, a fonte deve ser
+**GitHub Actions**.
 
-Registros ficam apenas no IndexedDB do navegador/dispositivo. Não sincronizam com outros aparelhos. Use a aba **Dados → Exportar backup JSON** periodicamente. Na reinstalação, abra **Importar backup JSON**. O backup contém dados pessoais, guarde-o com cuidado.
+A versão exibida no app vem de `frontend/package.json`. Ao publicar, aumente a versão: quem
+estiver com o app aberto verá o aviso de atualização.
 
-## Migração da versão 1
+## Conteúdo da CNH
 
-A versão 2 usa um banco IndexedDB novo. Marcações da versão anterior que estavam em localStorage **não são importadas automaticamente**. Faça backup antes de substituir o aplicativo, se precisar preservar o histórico antigo.
+As questões são **autorais e educativas, não oficiais**. As ilustrações são esquemáticas, não
+reproduções das placas oficiais. Confira a legislação vigente e o material do DETRAN. O Banco
+Nacional de Questões pode ser importado pelo usuário em JSON; o arquivo não é distribuído aqui.
 
-## Treinos
+## Privacidade
 
-Os exercícios seguem o plano de treino fornecido. Priorize técnica, descanso e atenção a desconforto no punho. Os horários são estimativas: se a sessão ultrapassar 30 min, não sacrifique a segurança.
-
-## Novidades da versão 3
-
-Na aba **Extras 3.0**: medidas físicas, cronômetro de descanso, calendário de consistência, flashcards de inglês, simulado demonstrativo da CNH, Pomodoro, tarefas da faculdade e tema claro/escuro.
-
-Os dados continuam no banco IndexedDB **minha-agenda-v2** para preservar registros existentes. O backup exportado agora usa a versão 3, e a importação aceita backups 2 e 3. Os flashcards usam intervalos simples de 1, 3 ou 7 dias. As perguntas da CNH são exemplos didáticos, não um banco oficial. Cronômetros dependem de manter o aplicativo ativo; não há notificações em segundo plano.
-
-**Antes de atualizar:** exporte seu backup JSON na aba Dados. Após atualizar, teste a importação e exportação. A aplicação não sincroniza dispositivos.
-
-## Versão 4.0 — redesign mobile-first
-
-- Navegação inferior em telas pequenas, cartões renovados, atalhos no dashboard, tipografia e cores consistentes.
-- Mantém todas as páginas, formulários, ferramentas 3.0 e a estrutura IndexedDB `minha-agenda-v2` sem migração de dados.
-- Importação/exportação JSON continuam com compatibilidade v2/v3 (formato de backup 3).
-- Cache offline atualizado para incluir `v4.css` e `v4.js`.
-- **Validação necessária antes do merge:** testar em celular e desktop, temas, navegação, treinos, estudos, ferramentas, backup JSON e uso offline. Exporte um backup antes de atualizar.
-
-## Versão 4.1 — relatórios, calendário e qualidade
-
-- Gráficos locais dos últimos 7 dias: exercícios registrados e minutos estudados.
-- Dashboard configurável: treinos, estudo acumulado, último peso e prazos futuros; preferência salva em IndexedDB.
-- Calendário mensal com compromissos próprios e prazos das tarefas da faculdade. Toque no dia para preencher a data do compromisso.
-- Compromissos usam o novo tipo de registro `event`, incluído no backup JSON versão 3. O banco existente `minha-agenda-v2` permanece inalterado.
-- Testes estáticos com `node --test tests/smoke.test.mjs`, executados automaticamente pelo GitHub Actions.
-
-**Antes de publicar:** exporte o backup JSON. Valide manualmente as telas no celular, a importação/exportação, os temas e o uso offline. Os testes de fumaça não substituem testes completos de navegador.
-
-## Versão 4.2 — banco CNH
-
-- 35 questões educativas autorais em cinco temas, sorteio sem repetição no mesmo simulado, escolha de tema e de 5/10/20/35 perguntas (limitado ao tema).
-- Feedback imediato com resposta correta e revisão dos erros; pontuação salva como estudo CNH no mesmo IndexedDB e backup existente.
-- Conteúdo de prática **não oficial**, sem garantia de refletir a prova ou todas as atualizações normativas do DETRAN. Conferir fontes oficiais antes de estudar para a prova.
-- Nenhuma alteração na versão do banco IndexedDB ou no formato do backup.
-
-### Expansão para 100 questões
-
-- Banco com 100 questões autorais em cinco temas; simulados de 30 perguntas; histórico de acertos por assunto, inclusive em simulados mistos.
-- Resultados continuam em registros `study` no IndexedDB, exportados no backup JSON existente.
-- Questões **não oficiais**, educativas e de revisão geral. Não substituem a legislação vigente, materiais do DETRAN ou questões reais do exame.
-
-## Versão 4.3 — CNH ilustrada (Pernambuco)
-
-- 50 questões **autorais** adicionais (total de 150), com seis ilustrações SVG didáticas originais e reutilizáveis, com texto alternativo. Não são imagens nem questões oficiais.
-- Links de referência temática para os Manuais Brasileiros de Sinalização de Trânsito da SENATRAN. Os links **não** comprovam validação individual de cada questão; revisão pedagógica e normativa ainda necessária.
-- Filtros: banco completo, somente ilustradas e revisão de questões erradas em simulados anteriores. Os erros são salvos no mesmo registro `study` em `cnhMistakeIds` e incluídos no backup existente.
-- Ilustrações e scripts incluídos no cache offline. Nenhuma migração ou exclusão de dados.
-- Para a prova em Pernambuco, conferir também as orientações atuais do DETRAN-PE. Nenhum item foi apresentado como questão oficial do DETRAN.
-
-Fonte temática: https://www.gov.br/transportes/pt-br/assuntos/transito/senatran/manuais-brasileiros-de-sinalizacao-de-transito
-
-## Questões com base no Mosaico de Placas de Sinalização
-
-- 32 novas questões autorais, com 16 placas identificadas por código e ilustrações esquemáticas SVG embutidas no JavaScript (total 182 questões).
-- Fonte fornecida pelo usuário: _Mosaico de Placas de Sinalização.pdf_, páginas 1 (regulamentação), 2–3 (advertência) e 4 (indicação). Cada questão traz `sourceCode`, `sourcePage`, `sourceTitle` e `imageAlt`.
-- Os desenhos são esquemáticos, **não** reproduções exatas das placas oficiais. As questões não são questões oficiais de prova.
-- A fonte PDF não é redistribuída no repositório. Nenhuma alteração no esquema do IndexedDB; resultados continuam no backup existente.
-
-## Banco Nacional de Questões (importação local)
-
-O arquivo fornecido pelo usuário, _Banco Nacional de Questões — Versão 1.0_ (Ministério dos Transportes/SENATRAN), contém 1.500 questões em quatro módulos, divididas em duas partes. Para evitar redistribuição inadvertida do PDF e permitir revisão editorial, o banco é convertido em JSON e importado pelo usuário na seção CNH: **Importar Banco Nacional de Questões (JSON)**. O JSON deve ter o campo `questions`, com `id`, `part`, `module`, `difficulty`, `question`, `correctAnswer`, `wrongAnswers` (três itens), `explanation` e `plateCode` opcional. O arquivo gerado a partir do PDF é disponibilizado separadamente ao usuário.
-
-A importação valida estrutura, IDs e tamanho, salva em `settings` sob a chave `cnhNationalBankV1` e acrescenta questões às já existentes. O histórico `records` e as configurações anteriores permanecem intactos; o banco também passa a integrar o backup JSON da agenda. Referências de placas são vinculadas aos desenhos esquemáticos do mosaico quando há correspondência. Os desenhos não são imagens oficiais e nem todas as questões possuem ilustração. O conteúdo original pode conter imprecisões e requer revisão individual antes de uso como fonte normativa.
+O código é público, mas os registros nunca saem do aparelho, a menos que o usuário ative a
+sincronização. O backup JSON contém dados pessoais.

@@ -1,0 +1,113 @@
+import { useEffect, useState, type ChangeEvent } from 'react';
+import { Button, Card, PageHeader, Status } from '../../components/ui';
+import { db } from '../../db/database';
+import {
+  BackupError,
+  createBackup,
+  downloadJson,
+  importBackup,
+  MAX_BACKUP_BYTES
+} from '../../lib/backup';
+import { today } from '../../lib/dates';
+
+type Persistence = 'unsupported' | 'persisted' | 'best-effort';
+
+export function DataPage() {
+  const [message, setMessage] = useState('');
+  const [persistence, setPersistence] = useState<Persistence>('unsupported');
+
+  useEffect(() => {
+    if (!('storage' in navigator) || !('persisted' in navigator.storage)) return;
+    void navigator.storage.persisted().then(p => setPersistence(p ? 'persisted' : 'best-effort'));
+  }, []);
+
+  async function exportBackup() {
+    downloadJson(await createBackup(db), `minha-agenda-backup-${today()}.json`);
+    setMessage('Backup exportado. Guarde o arquivo em local seguro.');
+  }
+
+  async function onImport(e: ChangeEvent<HTMLInputElement>) {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > MAX_BACKUP_BYTES) throw new BackupError('Arquivo maior que 5 MB');
+      if (!confirm('Importar o backup? Itens com o mesmo ID serão substituídos; nada é apagado.'))
+        return;
+      const result = await importBackup(db, await file.text());
+      setMessage(
+        `Backup importado: ${result.records} registros e ${result.settings} configurações.`
+      );
+    } catch (err) {
+      setMessage(
+        `Falha na importação: ${err instanceof Error ? err.message : 'erro desconhecido'}`
+      );
+    } finally {
+      input.value = '';
+    }
+  }
+
+  async function requestPersistence() {
+    const granted = await navigator.storage.persist();
+    setPersistence(granted ? 'persisted' : 'best-effort');
+  }
+
+  return (
+    <div className="page">
+      <PageHeader
+        title="Dados e backup"
+        intro="Seus registros ficam neste aparelho, no IndexedDB."
+      />
+      <div className="grid-2">
+        <Card title="Backup">
+          <p>
+            Não há sincronização automática. Exporte um backup regularmente: limpar os dados do
+            navegador apaga o histórico. Backups das versões 2 a 5 são compatíveis.
+          </p>
+          <div className="actions">
+            <Button onClick={() => void exportBackup()}>Exportar backup JSON</Button>
+            <label className="btn btn-secondary">
+              Importar backup JSON
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="sr-only"
+                onChange={e => void onImport(e)}
+              />
+            </label>
+          </div>
+          <Status>{message}</Status>
+        </Card>
+
+        <Card title="Armazenamento">
+          {persistence === 'persisted' && (
+            <p>
+              ✓ Armazenamento persistente: o navegador não apagará seus dados para liberar espaço.
+            </p>
+          )}
+          {persistence === 'best-effort' && (
+            <>
+              <p>
+                O navegador pode apagar os dados se o aparelho ficar sem espaço. Peça armazenamento
+                persistente (costuma ser aceito com o app instalado).
+              </p>
+              <Button variant="secondary" onClick={() => void requestPersistence()}>
+                Pedir armazenamento persistente
+              </Button>
+            </>
+          )}
+          {persistence === 'unsupported' && (
+            <p>Este navegador não informa o tipo de armazenamento.</p>
+          )}
+        </Card>
+
+        <Card title="Privacidade">
+          <p>
+            O código é público no GitHub, mas seus registros nunca saem deste aparelho. O arquivo de
+            backup contém dados pessoais: guarde-o com cuidado.
+          </p>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -1,20 +1,24 @@
-name: PWA checks
+name: Frontend
 on:
   push:
     branches: [main, 'feat/**']
+    paths-ignore: ['backend/**']
   pull_request:
     branches: [main]
+    paths-ignore: ['backend/**']
 jobs:
-  smoke:
+  checks:
+    name: Formatação, lint, tipos, testes e build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install dev tools
-        run: npm ci
-      - name: Check formatting
-        run: npx prettier --check .
-      - name: Run static smoke tests
-        run: npm test
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
