@@ -43,7 +43,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://agenda:agenda_test@localhost:5432/agenda_test
       AGENDA_ALLOWED_ORIGINS: http://localhost:8000
-      AGENDA_SECURE_COOKIES: "0"
+      AGENDA_SECURE_COOKIES: '0'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

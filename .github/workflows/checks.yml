@@ -12,5 +12,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install dev tools
+        run: npm ci
+      - name: Check formatting
+        run: npx prettier --check .
       - name: Run static smoke tests
-        run: node --test tests/smoke.test.mjs
+        run: npm test

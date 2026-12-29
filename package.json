@@ -1,0 +1,14 @@
+{
+  "name": "minha-agenda",
+  "private": true,
+  "description": "Agenda pessoal offline (PWA): treinos, estudos, inglês e CNH",
+  "scripts": {
+    "test": "node --test tests/",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "serve": "python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}
