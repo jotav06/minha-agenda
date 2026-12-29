@@ -29,7 +29,7 @@ export function Dashboard({ records }: { records: AgendaRecord[] }) {
   const keys = Object.keys(LABELS) as (keyof DashboardConfig)[];
 
   return (
-    <Card title="Meu painel">
+    <Card title="Seu painel">
       <div className="toggles">
         {keys.map(key => (
           <label key={key} className="toggle">

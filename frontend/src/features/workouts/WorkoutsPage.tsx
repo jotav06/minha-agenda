@@ -40,10 +40,10 @@ export function WorkoutsPage() {
     <div className="page">
       <PageHeader
         title="Treinos"
-        intro="Registre séries e repetições. O treino sugerido do dia aparece ao lado."
+        intro="Anote cada série. O treino sugerido de hoje já vem escolhido."
       />
       <div className="grid-2">
-        <Card title="Registrar exercício">
+        <Card title="Anotar série">
           <form className="form" onSubmit={e => void submit(e)}>
             <div className="form-row">
               <Field label="Data">
@@ -98,9 +98,11 @@ export function WorkoutsPage() {
         </Card>
       </div>
 
-      <Card title="Histórico de exercícios">
+      <Card title="Suas últimas séries">
         {history.length === 0 ? (
-          <EmptyState>Nenhum exercício registrado ainda.</EmptyState>
+          <EmptyState icon="dumbbell">
+            Nenhuma série por aqui ainda. Anote a primeira e comece a sequência!
+          </EmptyState>
         ) : (
           <ul className="list">
             {history.map(r => (

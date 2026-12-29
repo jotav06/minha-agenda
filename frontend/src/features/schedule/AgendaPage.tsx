@@ -15,10 +15,10 @@ export function AgendaPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Agenda" intro="Rotina da semana, compromissos e prazos." />
+      <PageHeader title="Agenda" intro="Sua semana num lugar só: rotina, compromissos e prazos." />
       <div className="grid-2">
         <Card
-          title="Rotina por dia"
+          title="Sua rotina"
           action={
             !editing && (
               <Button variant="secondary" className="btn-small" onClick={() => setEditing(true)}>

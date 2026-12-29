@@ -1,95 +1,91 @@
 import { describe, expect, it } from 'vitest';
 import type { AgendaRecord } from '../../db/types';
-import baseBank from './data/base.json';
-import illustratedBank from './data/illustrated.json';
-import mosaicBank from './data/mosaic.json';
+import raw from './data/bnq-v1.json';
 import {
-  BUILT_IN_BANK,
   buildQuiz,
+  fromRaw,
   missedQuestionIds,
-  NationalBankError,
-  parseNationalBank,
   shuffle,
-  statsByCategory
+  shuffleChoices,
+  statsByCategory,
+  type RawBank
 } from './questions';
 
-describe('bancos de questões incluídos', () => {
-  it('têm 100 + 50 + 32 questões com IDs únicos', () => {
-    expect(baseBank).toHaveLength(100);
-    expect(illustratedBank).toHaveLength(50);
-    expect(mosaicBank).toHaveLength(32);
-    expect(new Set(BUILT_IN_BANK.map(q => q.id)).size).toBe(182);
-    expect(new Set(baseBank.map(q => q.category)).size).toBe(5);
+const data: RawBank = raw;
+const bank = fromRaw(data);
+// Arquivos de placa presentes no projeto (o glob só lista; nada é carregado).
+const signFiles = new Set(
+  Object.keys(import.meta.glob('../../../public/assets/placas/*.png')).map(path =>
+    path.replace(/^.*\//, '').replace(/\.png$/, '')
+  )
+);
+
+describe('Banco Nacional de Questões (oficial)', () => {
+  it('traz as questões do PDF com IDs únicos e os quatro módulos', () => {
+    expect(bank.length).toBeGreaterThan(1400);
+    expect(bank.length).toBeLessThanOrEqual(1500);
+    expect(new Set(bank.map(q => q.id)).size).toBe(bank.length);
+    expect(data.modules).toHaveLength(4);
+    expect(new Set(bank.map(q => q.category))).toEqual(new Set(data.modules));
   });
 
-  it.each(BUILT_IN_BANK.map(q => [q.id, q] as const))('questão %s é válida', (_id, q) => {
-    expect(q.a).toHaveLength(3);
-    expect(q.a[q.correct]).toBeTruthy();
-    expect(q.explanation).toContain(q.a[q.correct]);
-  });
-
-  it('ilustradas usam imagens locais e as do mosaico têm código de placa', () => {
-    for (const q of illustratedBank) expect(q.image.startsWith('./assets/cnh/')).toBe(true);
-    expect(new Set(mosaicBank.map(q => q.sourceCode)).size).toBe(16);
-    for (const q of mosaicBank) expect(q.image.startsWith('data:image/svg+xml')).toBe(true);
-  });
-});
-
-const national = {
-  source: 'teste',
-  questions: [
-    {
-      id: 'BNQ-P1-M1-1',
-      module: 'Legislação',
-      question: 'O que indica a placa R-1?',
-      correctAnswer: 'Parada obrigatória',
-      wrongAnswers: ['Siga', 'Dê preferência', 'Proibido estacionar'],
-      explanation: 'A placa R-1 indica parada obrigatória.',
-      plateCode: 'R-1'
+  it('cada questão tem enunciado, quatro alternativas distintas e comentário', () => {
+    for (const q of bank) {
+      expect(q.id).toMatch(/^BNQ-P[12]-M[1-4]-\d+$/);
+      expect(q.q.length).toBeGreaterThan(5);
+      expect(q.a).toHaveLength(4);
+      expect(q.a.every(a => a.length > 0)).toBe(true);
+      expect(q.explanation.length).toBeGreaterThan(0);
+      expect([0, 1, 2]).toContain(q.difficulty);
+      expect(q.q + q.a.join() + q.explanation).not.toMatch(/[$●✓✗]|CNH do Brasil - Minis/);
     }
-  ]
-};
-
-describe('Banco Nacional', () => {
-  it('converte para o formato do quiz e liga a placa ao desenho do mosaico', () => {
-    const [q] = parseNationalBank(national);
-    expect(q).toMatchObject({ id: 'BNQ-P1-M1-1', category: 'Legislação', correct: 0 });
-    expect(q?.a).toEqual(['Parada obrigatória', 'Siga', 'Dê preferência', 'Proibido estacionar']);
-    expect(q?.image).toMatch(/^data:image\/svg\+xml/);
   });
 
-  it.each([
-    ['ID fora do padrão', { questions: [{ ...national.questions[0], id: 'X-1' }] }],
-    ['menos de 3 erradas', { questions: [{ ...national.questions[0], wrongAnswers: ['a'] }] }],
-    ['IDs repetidos', { questions: [national.questions[0], national.questions[0]] }],
-    ['sem questões', { questions: [] }]
-  ])('recusa %s', (_name, data) => {
-    expect(() => parseNationalBank(data)).toThrow(NationalBankError);
+  it('as placas citadas têm imagem em public/assets/placas', () => {
+    expect(data.images.length).toBeGreaterThan(50);
+    for (const code of data.images) {
+      expect(signFiles.has(code), code).toBe(true);
+    }
+    const withSign = bank.filter(q => q.images.length > 0);
+    expect(withSign.length).toBeGreaterThan(150);
+    expect(withSign[0]?.images[0]).toMatch(/assets\/placas\/[A-Z]+-\w+\.png$/);
+  });
+
+  it('nenhuma questão "da placa acima" fica sem a imagem', () => {
+    for (const q of bank.filter(x => x.q.includes('acima') && x.plates.length > 0)) {
+      expect(q.images.length, q.id).toBe(q.plates.length);
+    }
   });
 });
 
 describe('montagem do simulado', () => {
-  const bank = BUILT_IN_BANK;
-
-  it('embaralha sem perder nem repetir itens', () => {
+  it('embaralha sem perder itens', () => {
     const items = [1, 2, 3, 4, 5];
-    const shuffled = shuffle(items);
-    expect([...shuffled].sort()).toEqual(items);
+    const result = shuffle(items, () => 0.3);
+    expect([...result].sort()).toEqual(items);
     expect(items).toEqual([1, 2, 3, 4, 5]);
   });
 
-  it('filtra por assunto, ilustradas e tamanho', () => {
-    const quiz = buildQuiz(bank, {
-      category: 'Sinalização',
-      mode: 'illustrated',
-      size: 5,
-      missed: new Set()
-    });
-    expect(quiz).toHaveLength(5);
-    for (const q of quiz) {
-      expect(q.category).toBe('Sinalização');
-      expect(q.image).toBeTruthy();
-    }
+  it('embaralha as alternativas e mantém o índice da correta', () => {
+    const q = bank[0];
+    if (!q) throw new Error('banco vazio');
+    const answer = q.a[q.correct];
+    let seed = 0.9;
+    const shuffled = shuffleChoices(q, () => (seed = (seed * 7.3) % 1));
+    expect([...shuffled.a].sort()).toEqual([...q.a].sort());
+    expect(shuffled.a[shuffled.correct]).toBe(answer);
+  });
+
+  it('a correta não fica sempre na primeira posição', () => {
+    const quiz = buildQuiz(bank, { category: 'all', mode: 'all', size: 40, missed: new Set() });
+    expect(new Set(quiz.map(q => q.correct)).size).toBeGreaterThan(1);
+  });
+
+  it('filtra por assunto e por questões com placa', () => {
+    const category = data.modules[0] ?? '';
+    const quiz = buildQuiz(bank, { category, mode: 'signs', size: 10, missed: new Set() });
+    expect(quiz).toHaveLength(10);
+    expect(quiz.every(q => q.category === category && q.images.length > 0)).toBe(true);
   });
 
   it('modo de revisão usa só as questões erradas antes', () => {
@@ -103,7 +99,7 @@ describe('montagem do simulado', () => {
         minutes: 3,
         questions: 3,
         correct: 1,
-        cnhMistakeIds: [1, 101]
+        cnhMistakeIds: ['BNQ-P1-M1-1', 'BNQ-P2-M4-36']
       }
     ];
     const quiz = buildQuiz(bank, {
@@ -112,7 +108,7 @@ describe('montagem do simulado', () => {
       size: 30,
       missed: missedQuestionIds(records)
     });
-    expect(quiz.map(q => q.id).sort()).toEqual([1, 101]);
+    expect(quiz.map(q => q.id).sort()).toEqual(['BNQ-P1-M1-1', 'BNQ-P2-M4-36']);
   });
 
   it('desempenho por assunto soma simulados mistos e os antigos sem detalhamento', () => {

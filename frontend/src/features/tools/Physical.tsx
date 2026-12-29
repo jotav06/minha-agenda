@@ -24,7 +24,7 @@ export function Physical() {
   }
 
   return (
-    <Card title="Evolução física">
+    <Card title="Peso e medidas">
       <form className="form" onSubmit={e => void submit(e)}>
         <div className="form-row">
           <Field label="Data">
@@ -40,11 +40,13 @@ export function Physical() {
         <Field label="Observação">
           <input name="note" maxLength={160} />
         </Field>
-        <Button type="submit">Registrar medida</Button>
+        <Button type="submit">Anotar medida</Button>
       </form>
       <div className="subheading">
         {rows.length === 0 ? (
-          <EmptyState>Nenhuma medida registrada.</EmptyState>
+          <EmptyState icon="trending">
+            Anote seu peso de vez em quando e veja a evolução aqui.
+          </EmptyState>
         ) : (
           <ul className="list">
             {rows.map(r => (

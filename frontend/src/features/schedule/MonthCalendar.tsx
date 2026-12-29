@@ -75,7 +75,9 @@ export function MonthCalendar({ records }: { records: AgendaRecord[] }) {
 
       <h4 className="subheading">Compromissos e prazos</h4>
       {entries.length === 0 ? (
-        <EmptyState>Nenhum compromisso ou prazo neste mês.</EmptyState>
+        <EmptyState icon="calendar">
+          Mês livre por enquanto. Adicione um compromisso abaixo.
+        </EmptyState>
       ) : (
         <ul className="list">
           {entries.map(e => (

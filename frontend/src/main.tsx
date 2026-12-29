@@ -8,6 +8,7 @@ import './styles/base.css';
 import './styles/layout.css';
 import './styles/components.css';
 import './styles/features.css';
+import './styles/flows.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Elemento #root não encontrado');

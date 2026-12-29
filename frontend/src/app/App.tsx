@@ -1,16 +1,30 @@
 import { lazy, Suspense, type ComponentType } from 'react';
+import { Icon } from '../components/Icon';
 import { Button } from '../components/ui';
+import { SyncBadge } from '../sync/SyncBadge';
 import { HomePage } from '../features/home/HomePage';
 import { IS_DEMO } from './demo';
 import { DemoBanner } from './DemoBanner';
-import { hrefFor, MOBILE_ROUTES, ROUTES, useHashRoute, type RouteId } from './routes';
+import { QuickAdd } from './QuickAdd';
+import {
+  hrefFor,
+  iconFor,
+  labelFor,
+  MAIN_ROUTES,
+  navSection,
+  useHashRoute,
+  type RouteId
+} from './routes';
 import { UpdatePrompt } from './UpdatePrompt';
 import { useInstallPrompt } from './useInstallPrompt';
 import { useThemeSync } from './useTheme';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/database';
+import { getAccount } from '../sync/account';
 import { useAutoSync } from '../sync/controller';
 
 // Só o Início vai no carregamento inicial; as outras telas são baixadas ao abrir
-// (e ficam no cache offline). Ferramentas inclui os bancos da CNH.
+// (e ficam no cache offline). O banco da CNH é baixado só ao abrir o simulado.
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(async () => ({ default: (await load())[name] }));
 
@@ -18,7 +32,8 @@ const AgendaPage = page(() => import('../features/schedule/AgendaPage'), 'Agenda
 const WorkoutsPage = page(() => import('../features/workouts/WorkoutsPage'), 'WorkoutsPage');
 const StudiesPage = page(() => import('../features/studies/StudiesPage'), 'StudiesPage');
 const ProgressPage = page(() => import('../features/progress/ProgressPage'), 'ProgressPage');
-const ToolsPage = page(() => import('../features/tools/ToolsPage'), 'ToolsPage');
+const LearnPage = page(() => import('../features/learn/LearnPage'), 'LearnPage');
+const MorePage = page(() => import('../features/more/MorePage'), 'MorePage');
 const DataPage = page(() => import('../features/data/DataPage'), 'DataPage');
 
 const PAGES: Record<RouteId, ComponentType> = {
@@ -27,39 +42,64 @@ const PAGES: Record<RouteId, ComponentType> = {
   treinos: WorkoutsPage,
   estudos: StudiesPage,
   progresso: ProgressPage,
-  ferramentas: ToolsPage,
+  estudar: LearnPage,
+  mais: MorePage,
   dados: DataPage
 };
 
 export function App() {
   useThemeSync();
   useAutoSync();
+  const synced = useLiveQuery(async () => !IS_DEMO && (await getAccount(db)) !== undefined, []);
   const route = useHashRoute();
   const { canInstall, install } = useInstallPrompt();
   const Page = PAGES[route];
+  const section = navSection(route);
 
   return (
     <>
       {IS_DEMO && <DemoBanner />}
-      <header className="hero">
-        <div className="hero-inner">
-          <div>
-            <small>ROTINA · v{__APP_VERSION__}</small>
-            <h1>Minha Agenda</h1>
-            <p>Pequenos passos, semana após semana.</p>
+      <header className="app-bar">
+        <div className="app-bar-inner">
+          <div className="brand">
+            <span className="brand-mark">
+              <Icon name="sparkle" size={18} />
+            </span>
+            <div>
+              <h1>Minha Agenda</h1>
+              <p className="brand-tagline">Um passo de cada vez.</p>
+            </div>
           </div>
-          {canInstall && !IS_DEMO && (
-            <Button variant="secondary" className="btn-small" onClick={() => void install()}>
-              Instalar app
-            </Button>
-          )}
+          <div className="app-bar-actions">
+            <SyncBadge />
+            <a
+              className="icon-button mobile-only"
+              href={hrefFor('mais')}
+              aria-label="Mais opções"
+              aria-current={section === 'mais' ? 'page' : undefined}
+            >
+              <Icon name="more" size={22} />
+            </a>
+            {canInstall && !IS_DEMO && (
+              <Button
+                variant="secondary"
+                className="btn-small"
+                aria-label="Instalar app"
+                onClick={() => void install()}
+              >
+                <Icon name="download" size={16} />
+                <span className="install-label">Instalar</span>
+              </Button>
+            )}
+          </div>
         </div>
       </header>
 
       <nav className="top-nav" aria-label="Navegação principal">
-        {ROUTES.map(r => (
-          <a key={r.id} href={hrefFor(r.id)} aria-current={r.id === route ? 'page' : undefined}>
-            {r.label}
+        {[...MAIN_ROUTES, 'mais' as const].map(id => (
+          <a key={id} href={hrefFor(id)} aria-current={id === section ? 'page' : undefined}>
+            <Icon name={iconFor(id)} size={18} />
+            {labelFor(id)}
           </a>
         ))}
       </nav>
@@ -71,23 +111,28 @@ export function App() {
       </main>
 
       <footer>
+        v{__APP_VERSION__} ·{' '}
         {IS_DEMO
           ? 'Demonstração · dados fictícios · nada aqui altera seus registros'
-          : 'Agenda pessoal · funciona offline · seus dados ficam neste aparelho'}
+          : synced
+            ? 'Agenda pessoal · funciona offline · sincronizada com sua conta'
+            : 'Agenda pessoal · funciona offline · seus dados ficam neste aparelho'}
       </footer>
 
       <nav className="bottom-nav" aria-label="Navegação rápida">
-        {MOBILE_ROUTES.map(id => {
-          const r = ROUTES.find(x => x.id === id);
-          if (!r) return null;
-          return (
-            <a key={id} href={hrefFor(id)} aria-current={id === route ? 'page' : undefined}>
-              <span aria-hidden="true">{r.icon}</span>
-              {r.label}
-            </a>
-          );
-        })}
+        {MAIN_ROUTES.map((id, i) => (
+          <a
+            key={id}
+            href={hrefFor(id)}
+            aria-current={id === section ? 'page' : undefined}
+            className={i === 2 ? 'after-gap' : undefined}
+          >
+            <Icon name={iconFor(id)} size={22} />
+            {labelFor(id)}
+          </a>
+        ))}
       </nav>
+      <QuickAdd />
 
       <UpdatePrompt />
     </>

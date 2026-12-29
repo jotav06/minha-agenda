@@ -1,26 +1,29 @@
-import { useMemo, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, EmptyState, Field, Status } from '../../components/ui';
-import { newId, saveRecord, saveSetting, useAllRecords, useSetting } from '../../db/repository';
+import { deleteSetting, newId, saveRecord, useAllRecords } from '../../db/repository';
 import type { AgendaRecord } from '../../db/types';
 import { today } from '../../lib/dates';
 import {
-  BUILT_IN_BANK,
+  BANK_SOURCE,
   buildQuiz,
+  DIFFICULTY,
+  loadOfficialBank,
   missedQuestionIds,
-  NationalBankError,
-  parseNationalBank,
   SIMULATION_PREFIX,
   statsByCategory,
   type Question,
   type QuizMode
 } from './questions';
 
+const CREDITS_URL =
+  'https://github.com/jotav06/minha-agenda/blob/main/frontend/public/assets/placas/CREDITOS.md';
+
 const SIZES = [
   [5, '5 questões'],
   [10, '10 questões'],
   [20, '20 questões'],
-  [30, '30 questões (simulado)'],
-  [1000, 'Todas disponíveis']
+  [30, '30 questões (como na prova)'],
+  [1000, 'Todas']
 ] as const;
 
 interface Answer {
@@ -28,32 +31,38 @@ interface Answer {
   choice: number;
 }
 
-function useQuestionBank() {
-  const national = useSetting('cnhNationalBankV1');
-  return useMemo(() => {
-    if (!national) return { bank: BUILT_IN_BANK, nationalCount: 0, error: '' };
-    try {
-      const questions = parseNationalBank(national);
-      return { bank: [...questions, ...BUILT_IN_BANK], nationalCount: questions.length, error: '' };
-    } catch (err) {
-      return { bank: BUILT_IN_BANK, nationalCount: 0, error: (err as Error).message };
-    }
-  }, [national]);
+/** Banco oficial, baixado (e guardado no cache offline) ao abrir o simulado. */
+function useOfficialBank() {
+  const [bank, setBank] = useState<Question[] | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    loadOfficialBank().then(
+      questions => alive && setBank(questions),
+      () => alive && setError(true)
+    );
+    // O banco importado à mão nas versões anteriores não é mais usado.
+    void deleteSetting('cnhNationalBankV1');
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return { bank, error };
 }
 
 export function CnhQuiz() {
   const records = useAllRecords();
-  const { bank, nationalCount, error } = useQuestionBank();
+  const { bank, error } = useOfficialBank();
   const [mode, setMode] = useState<QuizMode>('all');
   const [category, setCategory] = useState('all');
   const [size, setSize] = useState(10);
   const [quiz, setQuiz] = useState<Question[] | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
-  const [importMessage, setImportMessage] = useState('');
   const [locked, setLocked] = useState<number | null>(null);
-  const categories = useMemo(() => [...new Set(bank.map(q => q.category))].sort(), [bank]);
+  const categories = useMemo(() => [...new Set((bank ?? []).map(q => q.category))], [bank]);
 
   function start(options = { mode, category, size }, source: AgendaRecord[] = records ?? []) {
+    if (!bank) return;
     setQuiz(buildQuiz(bank, { ...options, missed: missedQuestionIds(source) }));
     setAnswers([]);
     setLocked(null);
@@ -76,30 +85,10 @@ export function CnhQuiz() {
       minutes: Math.max(1, final.length),
       questions: final.length,
       correct,
-      notes: 'Questões educativas não oficiais',
+      notes: BANK_SOURCE,
       cnhBreakdown: breakdown,
       cnhMistakeIds: final.filter(a => a.choice !== a.question.correct).map(a => a.question.id)
     });
-  }
-
-  async function importNational(e: ChangeEvent<HTMLInputElement>) {
-    const input = e.currentTarget;
-    const file = input.files?.[0];
-    if (!file) return;
-    try {
-      if (file.size > 6_000_000) throw new NationalBankError('Arquivo maior que 6 MB');
-      const parsed = JSON.parse(await file.text()) as { source?: string; questions: unknown[] };
-      const questions = parseNationalBank(parsed);
-      await saveSetting('cnhNationalBankV1', {
-        source: parsed.source ?? 'Banco Nacional de Questões — v1.0',
-        questions: parsed.questions
-      });
-      setImportMessage(`Importadas ${questions.length} questões. Seu histórico foi preservado.`);
-    } catch (err) {
-      setImportMessage(`Não foi possível importar: ${err instanceof Error ? err.message : 'erro'}`);
-    } finally {
-      input.value = '';
-    }
   }
 
   const current = quiz?.[answers.length];
@@ -128,17 +117,17 @@ export function CnhQuiz() {
   };
 
   return (
-    <Card title="Simulados da CNH" className="span-2">
+    <Card title="Simulado da CNH" className="span-2">
       <p className="muted">
-        Questões educativas autorais, não oficiais. Confira a legislação e o material atualizado do
-        DETRAN.
+        {bank ? `${String(bank.length)} questões` : 'Questões'} oficiais do Banco Nacional de
+        Questões (Senatran), com as placas de verdade. Escolha o assunto e bora treinar.
       </p>
       <div className="form-row">
         <Field label="Modo">
           <select value={mode} onChange={e => update({ mode: e.target.value as QuizMode })}>
-            <option value="all">Todas</option>
-            <option value="illustrated">Ilustradas</option>
-            <option value="mistakes">Revisar erros</option>
+            <option value="all">Todas as questões</option>
+            <option value="signs">Só com placas</option>
+            <option value="mistakes">Refazer as que errei</option>
           </select>
         </Field>
         <Field label="Assunto">
@@ -161,22 +150,22 @@ export function CnhQuiz() {
       </div>
 
       <div className="quiz">
-        {quiz === null && (
-          <Button onClick={() => start()}>
-            Começar simulado ({bank.length} questões no banco)
-          </Button>
+        {error && (
+          <Status>Não deu pra carregar as questões. Confira a conexão e abra de novo.</Status>
         )}
+        {!bank && !error && <p className="muted">Carregando questões…</p>}
+        {bank && quiz === null && <Button onClick={() => start()}>Começar simulado</Button>}
         {quiz?.length === 0 && (
           <EmptyState>
-            Nenhuma questão encontrada. Escolha outro filtro ou conclua um simulado para registrar
-            erros.
+            Nada por aqui. Troque o filtro ou faça um simulado: as que você errar aparecem em
+            &ldquo;Refazer as que errei&rdquo;.
           </EmptyState>
         )}
         {quiz && current && (
           <QuestionView
-            key={String(current.id)}
+            key={current.id}
             question={current}
-            position={`Questão ${answers.length + 1} de ${quiz.length} · ${score} acertos`}
+            position={`Questão ${String(answers.length + 1)} de ${String(quiz.length)} · ${String(score)} ${score === 1 ? 'acerto' : 'acertos'}`}
             locked={locked}
             onChoose={choose}
             onNext={() => void next()}
@@ -186,18 +175,18 @@ export function CnhQuiz() {
         {quiz && quiz.length > 0 && !current && (
           <div>
             <h4>
-              Simulado concluído: {score}/{quiz.length} acertos (
+              {resultTitle(score, quiz.length)} {score}/{quiz.length} (
               {Math.round((score / quiz.length) * 100)}%)
             </h4>
-            <Status>Resultado salvo no histórico de estudos.</Status>
+            <Status>Resultado salvo no seu diário de estudos.</Status>
             {answers.some(a => a.choice !== a.question.correct) && (
               <>
-                <h4 className="subheading">Revisar questões erradas</h4>
+                <h4 className="subheading">Pra revisar</h4>
                 <ul className="list">
                   {answers
                     .filter(a => a.choice !== a.question.correct)
                     .map(({ question }) => (
-                      <li key={String(question.id)}>
+                      <li key={question.id}>
                         <div className="list-main">
                           <strong>{question.q}</strong>
                           <span className="muted">Resposta: {question.a[question.correct]}</span>
@@ -208,7 +197,7 @@ export function CnhQuiz() {
               </>
             )}
             <Button className="subheading" onClick={() => start()}>
-              Novo simulado
+              Fazer outro
             </Button>
           </div>
         )}
@@ -216,9 +205,9 @@ export function CnhQuiz() {
 
       <div className="grid-2 subheading">
         <div>
-          <h4>Seu desempenho por assunto</h4>
+          <h4>Como você está por assunto</h4>
           {stats.length === 0 ? (
-            <p className="muted">Conclua um simulado para ver seu desempenho.</p>
+            <p className="muted">Faça um simulado e seu desempenho aparece aqui.</p>
           ) : (
             <ul className="list">
               {stats.map(s => (
@@ -234,23 +223,19 @@ export function CnhQuiz() {
           )}
         </div>
         <div>
-          <h4>Banco Nacional de Questões (opcional)</h4>
+          <h4>De onde vêm as questões</h4>
           <p className="muted">
-            {nationalCount
-              ? `${nationalCount} questões do Banco Nacional carregadas, além das ${BUILT_IN_BANK.length} autorais.`
-              : 'Importe o JSON convertido do Banco Nacional. Ele fica salvo neste aparelho e entra no backup.'}
+            Banco Nacional de Questões, versão 1.0 (CNH do Brasil · Ministério dos Transportes ·
+            Senatran), com o comentário oficial de cada resposta. As placas são do Wikimedia
+            Commons, em domínio público ou CC BY-SA 3.0.{' '}
+            <a href={CREDITS_URL} target="_blank" rel="noopener noreferrer">
+              Ver créditos
+            </a>
+            .
           </p>
-          {error && <Status>Banco salvo inválido: {error}</Status>}
-          <label className="btn btn-secondary">
-            Importar JSON
-            <input
-              type="file"
-              accept=".json,application/json"
-              className="sr-only"
-              onChange={e => void importNational(e)}
-            />
-          </label>
-          {importMessage && <Status>{importMessage}</Status>}
+          <p className="muted">
+            App de estudo independente, sem vínculo com o DETRAN ou a Senatran.
+          </p>
         </div>
       </div>
     </Card>
@@ -276,17 +261,23 @@ function QuestionView({
   return (
     <div>
       <p className="muted">{position}</p>
-      {question.image && (
+      {question.images.length > 0 && (
         <figure className="quiz-figure">
-          <img
-            src={question.image}
-            alt={question.imageAlt ?? 'Ilustração educativa'}
-            loading="lazy"
-          />
+          {question.images.map((src, i) => (
+            <img
+              key={src}
+              src={src}
+              alt={`Placa ${question.plates[i] ?? ''}`}
+              loading="lazy"
+              width={160}
+              height={160}
+            />
+          ))}
         </figure>
       )}
-      <p>
+      <p className="quiz-meta">
         <span className="pill">{question.category}</span>
+        <span className="pill">{DIFFICULTY[question.difficulty] ?? ''}</span>
       </p>
       <h4 className="quiz-question">{question.q}</h4>
       <div className="quiz-choices">
@@ -310,17 +301,22 @@ function QuestionView({
       {locked !== null && (
         <div className="quiz-feedback" role="status">
           <p>
-            <strong>{isCorrect ? 'Correto!' : 'Resposta incorreta.'}</strong> {question.explanation}
+            <strong>{isCorrect ? 'Isso aí!' : 'Quase.'}</strong> {question.explanation}
+            {question.plates.length > 0 && (
+              <span className="muted"> (Placa {question.plates.join(' e ')}.)</span>
+            )}
           </p>
-          {question.sourceUrl && (
-            <a href={question.sourceUrl} target="_blank" rel="noopener noreferrer">
-              Referência temática: {question.sourceTitle}
-            </a>
-          )}
-          {question.origin === 'autoral' && <p className="muted">Questão autoral, não oficial.</p>}
-          <Button onClick={onNext}>{isLast ? 'Concluir simulado' : 'Próxima questão'}</Button>
+          <Button onClick={onNext}>{isLast ? 'Ver resultado' : 'Próxima'}</Button>
         </div>
       )}
     </div>
   );
+}
+
+function resultTitle(score: number, total: number): string {
+  const ratio = score / Math.max(1, total);
+  // Na prova teórica, a aprovação exige 70% de acertos.
+  if (ratio >= 0.9) return 'Mandou muito!';
+  if (ratio >= 0.7) return 'Aprovado!';
+  return 'Bora revisar:';
 }

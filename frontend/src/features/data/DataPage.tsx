@@ -57,8 +57,8 @@ export function DataPage() {
   return (
     <div className="page">
       <PageHeader
-        title="Dados e backup"
-        intro="Seus registros ficam neste aparelho e, se você quiser, numa conta sincronizada."
+        title="Seus dados"
+        intro="Tudo fica neste aparelho. Se quiser, sincronize com sua conta e use em outros."
       />
       <div className="grid-2">
         <SyncCard />

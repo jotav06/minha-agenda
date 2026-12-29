@@ -141,7 +141,10 @@ export interface SettingsMap {
   goals: Goals;
   theme: ThemeChoice;
   dashboard41: DashboardConfig;
+  /** @deprecated Banco importado à mão até a 5.3; hoje o banco oficial vem no app. */
   cnhNationalBankV1: NationalBankSetting;
+  /** Primeiro acesso concluído (ou pulado) neste aparelho. Não sincroniza. */
+  onboarding: { done: true; date: ISODate };
   /** Rotina editada pelo usuário; sem ela, vale o modelo padrão. */
   routine: WeeklyRoutine;
 }

@@ -25,7 +25,7 @@ export function RestTimer() {
   const [seconds, setSeconds] = useState(90);
   const timer = useCountdown(seconds);
   return (
-    <Card title="Cronômetro de descanso">
+    <Card title="Descanso entre séries">
       <p className="clock" aria-live="off">
         {formatClock(timer.remaining)}
       </p>
@@ -72,7 +72,7 @@ export function Pomodoro() {
   }
 
   return (
-    <Card title="Modo foco (Pomodoro)">
+    <Card title="Foco (Pomodoro)">
       <p className="clock">{formatClock(timer.remaining)}</p>
       <div className="form-row">
         <Field label="Minutos por sessão">

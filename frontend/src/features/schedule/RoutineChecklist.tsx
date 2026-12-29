@@ -16,7 +16,7 @@ export function RoutineChecklist({
   const week = weekStart();
   const done = new Set(records.filter(r => r.type === 'task').map(r => r.id));
 
-  if (items.length === 0) return <p className="muted">Nenhuma atividade neste dia.</p>;
+  if (items.length === 0) return <p className="muted">Nada na rotina deste dia.</p>;
 
   return (
     <div>

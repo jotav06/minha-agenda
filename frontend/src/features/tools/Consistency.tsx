@@ -14,7 +14,7 @@ export function Consistency() {
   const valid = /^\d{4}-\d{2}$/.test(month);
 
   return (
-    <Card title="Calendário de consistência">
+    <Card title="Sua consistência">
       <Field label="Mês">
         <input type="month" value={month} onChange={e => setMonth(e.target.value)} />
       </Field>

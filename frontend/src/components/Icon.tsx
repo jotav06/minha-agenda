@@ -1,0 +1,118 @@
+import type { ReactNode } from 'react';
+
+/**
+ * Ícones em SVG, desenhados para este app (traço de 2px numa grade de 24×24).
+ * No lugar de símbolos de texto, que cada sistema desenha com uma fonte diferente,
+ * ficam iguais em qualquer aparelho e funcionam offline sem baixar nada.
+ */
+const PATHS = {
+  home: <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
+  calendar: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </>
+  ),
+  dumbbell: <path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11" />,
+  book: (
+    <path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20" />
+  ),
+  trending: <path d="m3.5 16.5 5.5-5.5 4 4 7.5-7.5M15 7.5h5.5V13" />,
+  grid: (
+    <>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+    </>
+  ),
+  database: (
+    <>
+      <ellipse cx="12" cy="6" rx="7" ry="2.75" />
+      <path d="M5 6v12c0 1.5 3.1 2.75 7 2.75S19 19.5 19 18V6M5 12c0 1.5 3.1 2.75 7 2.75S19 13.5 19 12" />
+    </>
+  ),
+  sparkle: <path d="m12 3.5 1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z" />,
+  cloudCheck: (
+    <path d="M7 18.5a4 4 0 0 1-.7-7.95A6 6 0 0 1 17.8 9.6 4.5 4.5 0 0 1 17 18.5zM9.5 13.5l2 2 3.5-3.5" />
+  ),
+  cloudOff: (
+    <path d="M7 18.5a4 4 0 0 1-.7-7.95A6 6 0 0 1 17.8 9.6 4.5 4.5 0 0 1 17 18.5zM4 4l16 16" />
+  ),
+  cloudAlert: (
+    <path d="M7 18.5a4 4 0 0 1-.7-7.95A6 6 0 0 1 17.8 9.6 4.5 4.5 0 0 1 17 18.5zM12 10v3.5M12 16h.01" />
+  ),
+  sync: (
+    <path d="M19.5 12a7.5 7.5 0 0 1-13.1 5M4.5 12a7.5 7.5 0 0 1 13.1-5M17.5 3.5V7H14M6.5 20.5V17H10" />
+  ),
+  inbox: (
+    <path d="M4 13.5 6.5 5h11l2.5 8.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 13.5h4.5l1.5 2h4l1.5-2H20" />
+  ),
+  download: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  target: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="4.5" />
+      <circle cx="12" cy="12" r=".75" />
+    </>
+  ),
+  more: <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" />,
+  scale: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="M8.5 9.5a5 5 0 0 1 7 0L12 12" />
+    </>
+  ),
+  pin: (
+    <path d="M12 20.5s-6-5.3-6-10.5a6 6 0 0 1 12 0c0 5.2-6 10.5-6 10.5zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
+  ),
+  cards: (
+    <>
+      <rect x="3.5" y="7" width="13" height="13" rx="2" />
+      <path d="M7.5 4h11a2 2 0 0 1 2 2v11" />
+    </>
+  ),
+  car: (
+    <path d="M5 16.5V12l1.8-4.6A2 2 0 0 1 8.7 6h6.6a2 2 0 0 1 1.9 1.4L19 12v4.5M5 16.5h14M5 16.5V19M19 16.5V19M5 12h14M8 14.25h.01M16 14.25h.01" />
+  ),
+  chevron: <path d="m9.5 6 6 6-6 6" />
+} satisfies Record<string, ReactNode>;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({
+  name,
+  size = 20,
+  className
+}: {
+  name: IconName;
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      className={className ? `icon ${className}` : 'icon'}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}

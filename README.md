@@ -1,83 +1,194 @@
 # Minha Agenda
 
-PWA **offline-first** para organizar treinos, estudos (inglês, CNH, faculdade), metas semanais
-e compromissos. Funciona sem internet e guarda os dados no próprio aparelho; uma API opcional
-permite sincronizar entre dispositivos.
+[![Frontend](https://github.com/jotav06/minha-agenda/actions/workflows/checks.yml/badge.svg)](https://github.com/jotav06/minha-agenda/actions/workflows/checks.yml)
+[![Backend (FastAPI)](https://github.com/jotav06/minha-agenda/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/jotav06/minha-agenda/actions/workflows/backend-tests.yml)
+[![Deploy no GitHub Pages](https://github.com/jotav06/minha-agenda/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/jotav06/minha-agenda/actions/workflows/deploy-pages.yml)
 
-**App:** https://jotav06.github.io/minha-agenda/ ·
-**Demonstração com dados fictícios:** https://jotav06.github.io/minha-agenda/?demo
+PWA **offline-first** para organizar treinos, estudos, metas semanais e compromissos. Funciona
+sem internet, instala no celular como um app e guarda os dados no próprio aparelho. Uma API
+FastAPI opcional sincroniza os dados entre aparelhos.
 
-| Camada    | Stack                                                                                              |
-| --------- | -------------------------------------------------------------------------------------------------- |
-| Frontend  | React 19 · TypeScript (strict) · Vite · Dexie (IndexedDB) · Zod · Workbox                          |
-| Backend   | FastAPI · Pydantic v2 · SQLAlchemy 2.0 · Alembic · PostgreSQL — veja [backend/](backend/README.md) |
-| Qualidade | Vitest · Testing Library · ESLint (typescript-eslint strict) · Prettier · pytest · ruff · mypy     |
-| Deploy    | GitHub Pages via GitHub Actions · API no Render · banco no Neon                                    |
+**[Abrir o app](https://jotav06.github.io/minha-agenda/)** ·
+**[Ver a demonstração com dados fictícios](https://jotav06.github.io/minha-agenda/?demo)** ·
+[Documentação da API](https://minha-agenda-api-ugzd.onrender.com/docs)
+
+<p align="center">
+  <img src="docs/images/telas.png" alt="Quatro telas do app no celular: Início com as metas da semana, Agenda com a rotina do dia, Progresso com gráficos no tema escuro e um simulado da CNH com uma placa ilustrada" width="100%">
+</p>
+
+## Por que este projeto
+
+Comecei com um app em JavaScript puro para a minha própria rotina. Ele virou um projeto para
+mostrar como eu trabalho: migrar uma base que já estava em uso sem perder dados, separar regra
+de negócio da interface, testar o que importa e tomar decisões de arquitetura adequadas às
+restrições reais (hospedagem gratuita, sem domínio próprio, uso no celular sem internet).
+
+**Destaques**
+
+- **Offline-first de verdade:** o app grava só no IndexedDB e funciona sem rede; a API é
+  opcional.
+- **Sincronização com detecção de conflitos:** revisões otimistas, exclusões propagadas, busca
+  incremental e escolha do usuário quando os dois lados mudam o mesmo item.
+- **Migração sem perda de dados:** a reescrita em React abre o mesmo banco da versão antiga, e
+  quem tinha o app instalado recebe a nova versão pelo aviso de atualização.
+- **Dados oficiais com processo reprodutível:** as 1.500 questões do Banco Nacional de
+  Questões (Senatran) são extraídas do PDF por um script Python que confere a contagem de cada
+  módulo; as placas vêm do Wikimedia Commons com licença e autor registrados.
+- **Qualidade medida:** 75 testes no frontend e 29 no backend, TypeScript strict, mypy strict
+  e Lighthouse 98–100 em todas as categorias.
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  subgraph Aparelho["Celular ou computador"]
+    UI["React 19 + TypeScript"] --> IDB[("IndexedDB<br/>Dexie")]
+    SW["Service worker<br/>Workbox"] -.->|cache offline| UI
+    Sync["Motor de<br/>sincronização"] <--> IDB
+  end
+  Pages["GitHub Pages<br/>arquivos estáticos"] -->|instala e atualiza| SW
+  Sync <-->|"HTTPS + token Bearer<br/>(opcional)"| API["FastAPI<br/>Render"]
+  API <--> DB[("PostgreSQL<br/>Neon")]
+```
+
+- **Frontend estático no GitHub Pages.** Sem servidor próprio e sem domínio, então o app não
+  usa cookies: a autenticação é por token Bearer, com hash SHA-256 no banco e revogação.
+- **A interface nunca espera a rede.** Formulários gravam no IndexedDB e a tela se atualiza na
+  hora (`useLiveQuery`). A sincronização roda em segundo plano.
+- **API sem estado em memória.** O limite de tentativas de login fica no banco, para funcionar
+  com vários workers e instâncias.
+
+## Sincronização entre aparelhos
+
+<p align="center">
+  <img src="docs/images/sincronizacao.gif" alt="Uma atividade marcada no celular aparece marcada no computador logo depois" width="100%">
+</p>
+
+```mermaid
+sequenceDiagram
+  participant A as Aparelho
+  participant API as FastAPI
+  A->>API: GET /api/sync/records?after=último seq visto
+  API-->>A: itens alterados desde então (inclui exclusões)
+  Note over A: aplica o que não mudou aqui;<br/>o que mudou nos dois lados vira conflito
+  A->>API: POST /api/sync/records (até 100 alterações com base_revision)
+  API-->>A: salvo (nova revisão) ou conflito (versão do servidor)
+  Note over A: conflito: o usuário vê as duas versões e escolhe
+```
+
+- **Como o app sabe o que mudou.** Cada item sincronizado guarda a revisão do servidor e um
+  hash do conteúdo. Hash diferente: mudou no aparelho. Item ausente: foi excluído. Assim
+  qualquer caminho de gravação (formulários, importação de backup) entra na sincronização,
+  sem ganchos no banco.
+- **Nada é sobrescrito em silêncio.** O servidor só aceita uma gravação baseada na revisão
+  atual. Se o mesmo item mudou nos dois aparelhos, a tela mostra as duas versões e o usuário
+  escolhe qual fica.
+- **Busca incremental sem pular alterações.** Cada gravação recebe um número crescente por
+  usuário (`seq`), incrementado na linha do usuário dentro da transação. O `UPDATE` bloqueia a
+  linha até o commit: as gravações de um usuário entram em fila e a ordem dos números é a
+  ordem em que se tornam visíveis.
+- **Quando sincroniza:** ao abrir o app, ao voltar a internet, ao voltar para o app, alguns
+  segundos depois de cada alteração e a cada 10 minutos. Entre abas, uma de cada vez
+  (`navigator.locks`).
+- **Testado com dois aparelhos.** O motor roda nos testes contra um servidor em memória com
+  as mesmas regras da API: criação, edição, exclusão, conflito nos dois sentidos, lotes e
+  paginação.
+
+## Qualidade
+
+| Área               | Como                                                                                      |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| Testes do frontend | 75 testes (Vitest + Testing Library): regras puras, banco, sincronização e telas          |
+| Testes do backend  | 29 testes (pytest) em SQLite **e** PostgreSQL no CI, mais um teste de modelos × migrações |
+| Tipos              | TypeScript strict com `noUncheckedIndexedAccess`; mypy strict no Python                   |
+| Lint e formatação  | ESLint (typescript-eslint `strictTypeChecked`), Prettier, ruff                            |
+| CI                 | Formatação, lint, tipos, testes e build em cada push e pull request                       |
+| Acessibilidade     | Rótulos em todos os campos; gráficos com tabela equivalente para leitores de tela         |
+
+**Lighthouse 12** no site publicado:
+
+| Perfil     | Desempenho | Acessibilidade | Boas práticas | SEO |
+| ---------- | :--------: | :------------: | :-----------: | :-: |
+| Celular    |     98     |      100       |      100      | 100 |
+| Computador |    100     |      100       |      100      | 100 |
+
+O carregamento inicial tem cerca de 110 KB comprimidos. As outras telas, os bancos de questões
+e o gerador da demonstração são baixados só quando usados.
+
+## Telas no computador
+
+<p align="center">
+  <img src="docs/images/computador.png" alt="Tela inicial no computador com metas da semana, rotina de hoje e painel" width="100%">
+</p>
 
 ## Funcionalidades
 
-- **Início:** metas da semana, rotina do dia com checklist e painel configurável.
+- **Hoje:** o próximo passo da rotina conforme a hora (com botão de concluir), a frase da
+  semana apontando a meta mais perto de ser batida, metas, checklist do dia e painel.
+- **Botão +:** registra treino, estudo, compromisso ou peso numa folha rápida, sem trocar de
+  tela.
+- **Primeiro acesso guiado:** três passos para conhecer o app, definir metas e escolher a
+  rotina.
 - **Agenda:** rotina semanal editável (adicionar, reordenar e remover atividades por dia) e
   calendário mensal com compromissos e prazos.
-- **Treinos e estudos:** registro com histórico; plano de treino sugerido por dia.
+- **Estudar:** simulados com as questões oficiais da CNH (filtro por módulo, só com placas ou
+  refazer as erradas; alternativas embaralhadas; comentário oficial de cada resposta) e
+  flashcards com revisão espaçada.
 - **Progresso:** gráficos dos últimos 7 dias e metas semanais editáveis.
-- **Ferramentas:** simulados da CNH (182 questões autorais, com ilustrações, revisão de erros
-  e desempenho por assunto), flashcards com revisão espaçada, Pomodoro, cronômetro de
-  descanso, tarefas da faculdade, evolução física e tema claro/escuro.
-- **Dados:** backup e restauração em JSON e pedido de armazenamento persistente.
+- **Mais:** plano e histórico de treinos, diário de estudos, Pomodoro, descanso entre séries,
+  prazos da faculdade, peso e medidas, consistência e tema claro/escuro.
+- **Seus dados:** sincronização opcional, backup e restauração em JSON e pedido de
+  armazenamento persistente.
 - **Modo demonstração:** `?demo` abre o app com seis semanas de uso fictício.
-- **Sincronização opcional:** conta na API FastAPI para usar os mesmos dados em vários
-  aparelhos, com envio automático e resolução de conflitos.
 
-## Decisões técnicas
+## Stack
 
-- **Offline-first de verdade.** Todos os dados ficam no IndexedDB; o service worker
-  (Workbox, modo `injectManifest`) pré-carrega a build inteira. A API é opcional.
-- **Compatibilidade com os dados existentes.** O app abre o mesmo banco `minha-agenda-v2`, na
-  mesma versão nativa (Dexie `0.1` = IndexedDB `1`), e lê backups das versões 2 e 3. Um teste
-  cria o banco como a versão antiga fazia e confirma a leitura.
+| Camada    | Tecnologias                                                                                        |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| Frontend  | React 19 · TypeScript (strict) · Vite · Dexie (IndexedDB) · Zod · Workbox                          |
+| Backend   | FastAPI · Pydantic v2 · SQLAlchemy 2.0 · Alembic · PostgreSQL — veja [backend/](backend/README.md) |
+| Qualidade | Vitest · Testing Library · ESLint · Prettier · pytest · ruff · mypy                                |
+| Deploy    | GitHub Pages via GitHub Actions · API no Render · banco no Neon                                    |
+
+## Outras decisões técnicas
+
+- **Migração sem perder dados.** A versão em React abre o mesmo banco `minha-agenda-v2` da
+  versão anterior. A versão 2 do banco só acrescentou os stores da sincronização; `records` e
+  `settings` não mudaram, e um teste cria o banco como a versão antiga fazia e confirma a
+  leitura. Backups das versões 2 a 5 são aceitos.
 - **Atualização controlada pelo usuário.** A versão nova é instalada em segundo plano e só
   assume quando o usuário toca em **Atualizar**, para a página aberta não misturar arquivos de
-  versões diferentes. O service worker mantém o nome `service-worker.js` da versão 4.x, então
-  quem já tinha o app instalado recebe a nova versão pelo mesmo aviso.
+  versões diferentes. O service worker mantém o nome da versão 4.x, então quem já tinha o app
+  instalado recebe a nova versão pelo mesmo aviso.
 - **Navegação por hash** (`#/treinos`): o GitHub Pages não redireciona rotas de um app de
   página única, e o hash funciona offline e em links diretos.
-- **Telas carregadas sob demanda.** Só o Início entra no carregamento inicial; os bancos da
-  CNH são baixados ao abrir Ferramentas (e ficam no cache offline).
-- **Sincronização sem abrir mão do offline.** O app continua gravando só no IndexedDB. Cada
-  item sincronizado guarda a revisão do servidor e um hash do conteúdo; um hash diferente
-  significa que o item mudou no aparelho, e um item que sumiu foi excluído. Por isso
-  formulários, importação de backup e qualquer outro caminho entram na sincronização sem
-  ganchos no banco. O app baixa só o que mudou desde o último cursor (`seq`), envia em lotes
-  de até 100 e, se o mesmo item mudou nos dois lados, não sobrescreve nada: mostra o conflito
-  com as duas versões para o usuário escolher. A lógica é testada contra um servidor em
-  memória com as mesmas regras da API, simulando dois aparelhos.
 - **Demonstração isolada.** Com `?demo`, o app usa outro banco (`minha-agenda-demo`),
   preenchido por um gerador determinístico com datas relativas a hoje. A função que grava os
-  dados recusa qualquer banco que não seja o de demonstração, e um teste garante isso. O
-  gerador é carregado só no modo demo.
-- **Lógica fora dos componentes.** Metas, rotina, calendário, simulados, flashcards, backup e
-  dados de demonstração são funções puras com testes unitários.
+  dados recusa qualquer banco que não seja o de demonstração, e um teste garante isso.
+- **Lógica fora dos componentes.** Metas, rotina, calendário, simulados, flashcards, backup,
+  sincronização e dados de demonstração ficam em módulos sem interface, com testes unitários.
 
 ## Estrutura
 
 ```
 frontend/
   src/
-    app/        shell, rotas, aviso de atualização, instalação, tema
+    app/        shell, rotas, aviso de atualização, instalação, tema, modo demonstração
     components/ componentes de interface compartilhados
     db/         banco Dexie, tipos dos registros e acesso aos dados
-    features/   uma pasta por área: home, schedule, workouts, studies, progress, tools, cnh, data, demo
+    features/   uma pasta por área: home, quick, schedule, workouts, studies, learn, cnh, progress, more, tools, data, demo
     lib/        datas, metas, backup e formulários (funções puras)
     sync/       sincronização: cliente da API, motor, conta e tela
     styles/     tokens de design e estilos
     service-worker.ts
 backend/        API FastAPI (opcional)
+scripts/cnh/    extração do Banco Nacional de Questões (PDF → JSON) e download das placas
+docs/images/    imagens deste README (geradas com dados fictícios)
 ```
 
 ## Desenvolvimento
 
-Requer Node 20.19+.
+Requer Node 20.19+. Para a API, Python 3.13 (veja [backend/README.md](backend/README.md)).
 
 ```bash
 npm install
@@ -87,22 +198,48 @@ npm run lint && npm run typecheck
 npm run build        # gera frontend/dist
 ```
 
+Para apontar o app para uma API local, crie `frontend/.env.local` com
+`VITE_API_URL=http://localhost:8000` (ou digite o endereço na tela **Dados**).
+
 ## Publicação
 
-Cada push na `main` roda os testes e publica `frontend/dist` no GitHub Pages
-([workflow](.github/workflows/deploy-pages.yml)). Em **Settings → Pages**, a fonte deve ser
-**GitHub Actions**.
+- **Frontend:** cada push na `main` roda os testes e publica `frontend/dist` no GitHub Pages
+  ([workflow](.github/workflows/deploy-pages.yml)). O endereço da API vem da variável
+  `API_URL` do repositório.
+- **API:** Render (Blueprint em [`render.yaml`](render.yaml)) com PostgreSQL no Neon. Passo a
+  passo em [backend/DEPLOY.md](backend/DEPLOY.md).
 
 A versão exibida no app vem de `frontend/package.json`. Ao publicar, aumente a versão: quem
 estiver com o app aberto verá o aviso de atualização.
 
 ## Conteúdo da CNH
 
-As questões são **autorais e educativas, não oficiais**. As ilustrações são esquemáticas, não
-reproduções das placas oficiais. Confira a legislação vigente e o material do DETRAN. O Banco
-Nacional de Questões pode ser importado pelo usuário em JSON; o arquivo não é distribuído aqui.
+As questões são as do **Banco Nacional de Questões, versão 1.0** (CNH do Brasil · Ministério
+dos Transportes · Secretaria Nacional de Trânsito), publicado pelo governo para estudo. Elas
+estão no app com o texto e o comentário oficiais; só foram corrigidos resquícios de formatação
+do PDF (como `$80~km/h$`). O banco é carregado só ao abrir o simulado e fica no cache offline.
+
+Para gerar de novo a partir do PDF (requer `pdftotext`, do poppler-utils):
+
+```bash
+python3 scripts/cnh/fetch_signs.py "Banco Nacional de Questões.pdf"   # placas (devagar, pelo limite do Commons)
+python3 scripts/cnh/build_bank.py "Banco Nacional de Questões.pdf"    # questões
+```
+
+O script confere a quantidade de questões de cada módulo (Parte 1: 371/171/575/224; Parte 2:
+41/34/48/36) e deixa de fora as 6 questões que pedem "a placa acima" de uma placa sem imagem
+disponível (R-35 e R-44), ficando 1.494 no app.
+As placas são desenhos do padrão do CONTRAN publicados no
+[Wikimedia Commons](https://commons.wikimedia.org/) em domínio público ou CC BY-SA 3.0; autor,
+licença e arquivo de cada uma estão em
+[`frontend/public/assets/placas/CREDITOS.md`](frontend/public/assets/placas/CREDITOS.md).
+As placas de serviços e turismo (SAU, TAR, THC, TNA, DEF) não têm arquivo no Commons; nessas
+questões o próprio enunciado descreve a placa.
+
+Este é um app de estudo independente, sem vínculo com o DETRAN ou a Senatran.
 
 ## Privacidade
 
 O código é público, mas os registros nunca saem do aparelho, a menos que o usuário entre numa
-conta de sincronização. O tema e o banco nacional da CNH importado não são enviados. O backup JSON contém dados pessoais.
+conta de sincronização. O tema não é enviado. O backup
+JSON contém dados pessoais.

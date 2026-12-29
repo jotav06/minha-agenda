@@ -1,9 +1,12 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { db } from '../db/database';
 import { saveRecord } from '../db/repository';
 import { App } from './App';
+
+const skipOnboarding = () =>
+  db.settings.put({ key: 'onboarding', value: { done: true, date: '2026-12-01' } });
 
 const go = async (route: string) => {
   await act(async () => {
@@ -14,14 +17,22 @@ const go = async (route: string) => {
 };
 
 describe('App', () => {
-  it('abre no Início com as metas da semana e a rotina de hoje', async () => {
+  it('no primeiro acesso guia em 3 passos e salva as metas', async () => {
+    const user = userEvent.setup();
     render(<App />);
     expect(screen.getByRole('heading', { name: 'Minha Agenda' })).toBeInTheDocument();
-    expect(await screen.findByText('Inglês (dias)')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Hoje' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: /Bora!/ }));
+    await user.click(screen.getByRole('button', { name: 'Mais Treinos' }));
+    await user.click(screen.getByRole('button', { name: /Continuar/ }));
+    await user.click(screen.getByRole('button', { name: 'Usar o modelo' }));
+
+    expect(await screen.findByRole('heading', { name: 'Sua semana' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Próximo passo' })).toBeInTheDocument();
+    expect((await db.settings.get('goals'))?.value).toMatchObject({ workouts: 6 });
   });
 
   it('marca uma atividade da rotina e a salva no banco', async () => {
+    await skipOnboarding();
     const user = userEvent.setup();
     render(<App />);
     const [first] = await screen.findAllByRole('checkbox', { name: /—/ });
@@ -29,6 +40,33 @@ describe('App', () => {
     await user.click(first);
     await waitFor(async () => expect(await db.records.where('id').startsWith('').count()).toBe(1));
     expect(first).toBeChecked();
+  });
+
+  it('anota o peso pelo botão + sem sair da tela', async () => {
+    await skipOnboarding();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Anotar algo' }));
+    const sheet = await screen.findByRole('dialog', { name: 'O que você quer anotar?' });
+    await user.click(within(sheet).getByRole('tab', { name: /Peso/ }));
+    await user.type(within(sheet).getByLabelText('Peso (kg)'), '72.5');
+    await user.click(within(sheet).getByRole('button', { name: /Salvar/ }));
+
+    expect(await screen.findByText('Peso anotado.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await db.records.toArray()).toEqual([
+      expect.objectContaining({ type: 'physical', weight: 72.5 })
+    ]);
+  });
+
+  it('fecha a folha do + com Esc', async () => {
+    await skipOnboarding();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Anotar algo' }));
+    await screen.findByRole('dialog');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('registra um treino e mostra no histórico', async () => {
@@ -51,35 +89,39 @@ describe('App', () => {
     await user.clear(screen.getByLabelText('Acertos (CNH)'));
     await user.type(screen.getByLabelText('Acertos (CNH)'), '7');
     await user.click(screen.getByRole('button', { name: 'Salvar estudo' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('não podem superar');
+    expect(await screen.findByText(/não podem superar/)).toHaveAttribute('role', 'status');
     expect(await db.records.count()).toBe(0);
   });
 
   it('aplica o tema escolhido no documento', async () => {
     const user = userEvent.setup();
     render(<App />);
+    // Endereço antigo da tela de ferramentas: continua levando ao "Mais".
     await go('ferramentas');
+    expect(await screen.findByRole('heading', { name: 'Mais' })).toBeInTheDocument();
     await user.selectOptions(await screen.findByLabelText(/Tema/), 'dark');
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'));
   });
 
-  it('faz um simulado da CNH e salva o resultado', async () => {
+  it('faz um simulado da CNH com o banco oficial e salva o resultado', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await go('ferramentas');
+    await go('estudar');
+    await screen.findByRole('button', { name: 'Começar simulado' }, { timeout: 5000 });
     await user.selectOptions(await screen.findByLabelText('Quantidade'), '5');
     for (let i = 0; i < 5; i++) {
       const choices = await screen.findAllByRole('button', { name: /.+/, description: '' });
       const option = choices.find(b => b.classList.contains('quiz-choice'));
       if (!option) throw new Error('sem alternativas');
       await user.click(option);
-      await user.click(
-        screen.getByRole('button', { name: i === 4 ? 'Concluir simulado' : 'Próxima questão' })
-      );
+      await user.click(screen.getByRole('button', { name: i === 4 ? 'Ver resultado' : 'Próxima' }));
     }
-    expect(await screen.findByText(/Simulado concluído/)).toBeInTheDocument();
+    expect(await screen.findByText(/Resultado salvo/)).toBeInTheDocument();
     const [saved] = await db.records.toArray();
     expect(saved).toMatchObject({ type: 'study', area: 'CNH', questions: 5 });
+    expect(
+      saved?.type === 'study' && saved.cnhMistakeIds?.every(id => String(id).startsWith('BNQ-'))
+    ).toBe(true);
   });
 });
 
@@ -146,6 +188,10 @@ describe('Sincronização', () => {
     expect(await screen.findByText('Tudo sincronizado.')).toBeInTheDocument();
     expect(pushed).toEqual([expect.objectContaining({ id: 'e1', base_revision: 0 })]);
     expect(screen.getByText('Nenhuma alteração pendente')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sincronização: Sincronizado' })).toHaveAttribute(
+      'href',
+      '#/dados'
+    );
     expect(fetchMock).toHaveBeenCalledWith(
       'https://api.example.com/api/auth/register',
       expect.objectContaining({ method: 'POST' })

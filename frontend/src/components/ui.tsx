@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { useId } from 'react';
 import { percent } from '../lib/stats';
+import { Icon, type IconName } from './Icon';
 
 export function Card({
   title,
@@ -80,8 +81,13 @@ export function ProgressBar({
   );
 }
 
-export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className="empty">{children}</p>;
+export function EmptyState({ children, icon = 'inbox' }: { children: ReactNode; icon?: IconName }) {
+  return (
+    <div className="empty">
+      <Icon name={icon} size={28} />
+      <p>{children}</p>
+    </div>
+  );
 }
 
 export function Status({ children }: { children: ReactNode }) {

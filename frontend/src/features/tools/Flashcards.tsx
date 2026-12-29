@@ -59,7 +59,7 @@ export function Flashcards() {
             )}
           </>
         ) : (
-          <EmptyState>Nenhum cartão pendente de revisão.</EmptyState>
+          <EmptyState icon="sparkle">Nada pra revisar hoje. Mandou bem!</EmptyState>
         )}
       </div>
 

@@ -1,37 +1,67 @@
-.hero {
-  padding: calc(20px + env(safe-area-inset-top)) 20px 28px;
+.app-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding: calc(12px + env(safe-area-inset-top)) 20px 12px;
   background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
   color: #fff;
-  border-radius: 0 0 28px 28px;
+  box-shadow: 0 4px 20px rgb(15 30 70 / 18%);
 }
 
-.hero-inner {
+.app-bar-inner {
   max-width: 1100px;
   margin: 0 auto;
   display: flex;
-  gap: 16px;
-  align-items: flex-start;
+  gap: 12px;
+  align-items: center;
   justify-content: space-between;
 }
 
-.hero small {
-  letter-spacing: 0.12em;
-  font-weight: 700;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 16%);
+}
+
+.brand > div {
+  min-width: 0;
+}
+
+.brand h1 {
+  font-size: 20px;
+  line-height: 1.2;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-tagline {
+  margin: 0;
+  font-size: 14px;
   opacity: 0.85;
 }
 
-.hero h1 {
-  font-size: clamp(26px, 6vw, 40px);
-  margin: 4px 0;
-}
-
-.hero p {
-  margin: 0;
-  opacity: 0.9;
-}
-
-.hero .btn {
+.app-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex-shrink: 0;
+}
+
+.app-bar .btn {
+  gap: 6px;
 }
 
 .top-nav {
@@ -45,6 +75,9 @@
 }
 
 .top-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 10px 16px;
   border-radius: 14px;
   border: 1px solid var(--stroke);
@@ -106,12 +139,12 @@ footer {
     display: none;
   }
 
-  .hero {
-    padding-bottom: 22px;
+  .brand-tagline {
+    display: none;
   }
 
-  .hero p {
-    font-size: 15px;
+  .brand h1 {
+    font-size: 18px;
   }
 
   main {
@@ -137,7 +170,7 @@ footer {
   .bottom-nav a {
     display: grid;
     justify-items: center;
-    gap: 2px;
+    gap: 3px;
     padding: 6px 2px;
     border-radius: 12px;
     color: var(--muted);
@@ -146,13 +179,21 @@ footer {
     text-decoration: none;
   }
 
-  .bottom-nav a span {
-    font-size: 18px;
-    line-height: 1;
-  }
-
   .bottom-nav a[aria-current='page'] {
     background: var(--primary-soft);
     color: var(--primary);
+  }
+}
+
+/* Telas estreitas: o botão de instalar mostra só o ícone. */
+@media (max-width: 420px) {
+  .install-label {
+    display: none;
+  }
+
+  .app-bar .btn-small {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 9px;
   }
 }

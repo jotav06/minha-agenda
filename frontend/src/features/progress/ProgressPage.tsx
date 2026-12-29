@@ -43,7 +43,7 @@ export function ProgressPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Progresso" intro="Metas da semana e atividade dos últimos 7 dias." />
+      <PageHeader title="Progresso" intro="Quanto você já andou nesta semana e nos últimos dias." />
       <Card title="Últimos 7 dias">
         <div className="grid-2">
           <BarChart
@@ -76,7 +76,7 @@ export function ProgressPage() {
           </ul>
         </Card>
 
-        <Card title="Metas semanais">
+        <Card title="Suas metas">
           {/* key: recria o formulário com os valores salvos quando eles carregam. */}
           <form key={JSON.stringify(saved)} className="form" onSubmit={e => void submit(e)}>
             {GOAL_FIELDS.map(({ key, label, max }) => (

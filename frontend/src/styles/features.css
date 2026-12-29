@@ -6,29 +6,13 @@
   grid-column: 1 / -1;
 }
 
-.welcome {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px;
-  border: 1px solid var(--stroke);
-  border-radius: var(--radius);
-  background: linear-gradient(135deg, var(--primary-soft), var(--surface));
-}
-
 .welcome h2 {
-  font-size: 22px;
+  font-size: 26px;
 }
 
 .welcome p {
   margin: 4px 0 0;
   color: var(--muted);
-}
-
-.welcome > span {
-  font-size: 28px;
-  color: var(--primary);
 }
 
 .quick-actions {
@@ -49,16 +33,43 @@
   font-weight: 700;
   text-decoration: none;
   box-shadow: var(--shadow);
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
 }
 
-.quick-actions a span {
+.quick-actions a:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.quick-icon {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
   background: var(--primary-soft);
   color: var(--primary);
+}
+
+@media (max-width: 760px) {
+  /* Atalhos lado a lado, ícone em cima do texto. */
+  .quick-actions {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .quick-actions a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 8px;
+    font-size: 14px;
+    line-height: 1.25;
+    text-align: center;
+  }
 }
 
 .mobile-only {
@@ -341,4 +352,78 @@ details summary {
 .conflict-row .list-main {
   display: grid;
   gap: 4px;
+}
+
+/* Indicador de sincronização na barra do app */
+.sync-badge {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+}
+
+.sync-ok .icon {
+  color: #9ff0c6;
+}
+
+.sync-warning .icon {
+  color: #ffd27a;
+}
+
+.sync-danger .icon {
+  color: #ffb4b4;
+}
+
+.sync-muted .icon {
+  opacity: 0.7;
+}
+
+/* Animações curtas (desligadas para quem prefere menos movimento) */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes check-pop {
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+.page {
+  animation: page-in 0.2s ease-out;
+}
+
+.check input:checked {
+  animation: check-pop 0.25s ease-out;
+}
+
+.check span {
+  transition: color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

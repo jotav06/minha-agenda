@@ -14,12 +14,12 @@ import { planFor } from '../workouts/plans';
 /** Igual a `SIMULATION_PREFIX` da CNH, sem carregar os bancos de questões (há um teste). */
 export const DEMO_SIMULATION_PREFIX = 'Simulado CNH — ';
 
-const CNH_CATEGORIES = [
-  'Sinalização',
-  'Direção defensiva',
-  'Legislação e cidadania',
-  'Primeiros socorros',
-  'Meio ambiente e mecânica'
+/** Módulos do Banco Nacional de Questões e quantas questões de cada entram num simulado. */
+const CNH_MODULES: [string, number][] = [
+  ['Placas, Cores e Caminhos', 8],
+  ['Escolhas e Consequências', 6],
+  ['Na Direção da Segurança', 10],
+  ['Cuidar, Agir e Preservar', 6]
 ];
 
 const ENGLISH_TOPICS = ['Vocabulário', 'Listening', 'Gramática', 'Speaking', 'Revisão'];
@@ -120,15 +120,18 @@ export function buildDemoData(now: ISODate, seed = 2026): DemoData {
       const breakdown: Record<string, { questions: number; correct: number }> = {};
       let correct = 0;
       const progress = index / days.length;
-      for (const category of CNH_CATEGORIES) {
-        const hits = Math.min(6, rng.int(3, 4) + Math.round(progress * 2));
-        breakdown[category] = { questions: 6, correct: hits };
+      for (const [category, questions] of CNH_MODULES) {
+        const hits = Math.min(
+          questions,
+          Math.round(questions * (0.5 + progress * 0.3)) + rng.int(0, 1)
+        );
+        breakdown[category] = { questions, correct: hits };
         correct += hits;
       }
       study('CNH', DEMO_SIMULATION_PREFIX + 'Geral', 30, {
         questions: 30,
         correct,
-        notes: 'Questões educativas não oficiais',
+        notes: 'Banco Nacional de Questões — v1.0 (Senatran)',
         cnhBreakdown: breakdown
       });
     }

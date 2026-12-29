@@ -1,0 +1,506 @@
+/* Fluxos da versão 6: próximo passo, botão +, folha de registro rápido e primeiro acesso. */
+
+.section-title {
+  margin: 8px 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.icon-button:hover,
+.icon-button[aria-current='page'] {
+  background: var(--surface-soft);
+}
+
+.app-bar .icon-button:hover,
+.app-bar .icon-button[aria-current='page'] {
+  background: rgb(255 255 255 / 16%);
+}
+
+.app-bar .icon-button.mobile-only {
+  display: none;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* Próximo passo */
+.next-step {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+
+.next-step-calm {
+  grid-template-columns: auto 1fr;
+  background: var(--success-soft);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.next-step-late {
+  background: linear-gradient(135deg, #5a3a0e, #b9741d);
+}
+
+.next-step-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 16%);
+}
+
+.next-step-calm .next-step-icon {
+  background: var(--surface);
+  color: var(--success);
+}
+
+.next-step-eyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.next-step-title {
+  margin: 2px 0;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.next-step-meta {
+  margin: 0;
+  opacity: 0.88;
+}
+
+.next-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.next-step .btn-primary {
+  background: #fff;
+  color: var(--hero-from);
+}
+
+.next-step .btn-ghost {
+  color: #fff;
+  text-decoration: none;
+}
+
+.next-step .btn-ghost:hover {
+  background: rgb(255 255 255 / 14%);
+}
+
+.stat-done strong {
+  color: var(--success);
+}
+
+/* Botão + */
+.quick-add {
+  position: fixed;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 25;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.quick-add-circle {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-ink);
+  box-shadow: 0 10px 24px rgb(49 91 213 / 35%);
+  transition: transform 0.15s ease;
+}
+
+.quick-add:hover .quick-add-circle {
+  transform: scale(1.06);
+}
+
+.quick-add:focus-visible {
+  outline: none;
+}
+
+.quick-add:focus-visible .quick-add-circle {
+  box-shadow: var(--focus);
+}
+
+/* Folha de registro rápido */
+body.sheet-open {
+  overflow: hidden;
+}
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(10 18 32 / 45%);
+  animation: fade-in 0.15s ease;
+}
+
+.sheet {
+  width: min(100%, 480px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 25%);
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sheet-header h2 {
+  font-size: 20px;
+}
+
+.sheet-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.sheet-tab {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sheet-tab[aria-selected='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: 100px;
+  z-index: 45;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--canvas);
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+  animation: fade-in 0.2s ease;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Menu do "Mais" */
+.menu-list {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.menu-list a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.menu-list a + a {
+  border-top: 1px solid var(--stroke);
+}
+
+.menu-list a:hover {
+  background: var(--surface-soft);
+}
+
+.menu-text {
+  display: grid;
+  flex: 1;
+}
+
+.menu-text small {
+  color: var(--muted);
+}
+
+.menu-chevron {
+  color: var(--muted);
+}
+
+/* Primeiro acesso */
+.onboarding {
+  max-width: 560px;
+  width: 100%;
+  margin: 12px auto;
+  display: grid;
+  gap: 14px;
+}
+
+.onboarding h2 {
+  font-size: 24px;
+}
+
+.onboarding .muted {
+  margin: 0;
+}
+
+.onboarding-steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onboarding-steps li {
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--surface-soft);
+}
+
+.onboarding-steps li.active {
+  background: var(--primary);
+}
+
+.onboarding-list,
+.routine-preview {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onboarding-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.routine-preview li {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.routine-preview span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.goal-steppers {
+  display: grid;
+  gap: 10px;
+}
+
+.goal-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.goal-stepper div:first-child {
+  display: grid;
+}
+
+.goal-stepper small {
+  color: var(--muted);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stepper output {
+  min-width: 48px;
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.onboarding-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.onboarding-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Placas da CNH */
+.quiz-figure img {
+  max-height: 180px;
+  width: auto;
+}
+
+.quiz-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quiz-credit {
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .app-bar .icon-button.mobile-only {
+    display: inline-grid;
+  }
+
+  .bottom-nav .after-gap {
+    grid-column: 4;
+  }
+
+  .quick-add {
+    right: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    transform: translateX(50%);
+  }
+
+  .quick-add-circle {
+    width: 56px;
+    height: 56px;
+    border: 4px solid var(--surface);
+  }
+
+  .toast-region {
+    bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .sheet-backdrop {
+    place-items: end stretch;
+    padding: 0;
+  }
+
+  .sheet {
+    width: 100%;
+    max-height: 88dvh;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    border-radius: var(--radius) var(--radius) 0 0;
+    animation: slide-up 0.2s ease;
+  }
+
+  .next-step {
+    grid-template-columns: auto 1fr;
+  }
+
+  .next-step-actions {
+    grid-column: 1 / -1;
+    justify-content: stretch;
+  }
+
+  .next-step-actions > * {
+    flex: 1;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet-backdrop,
+  .toast,
+  .quick-add-circle {
+    animation: none;
+    transition: none;
+  }
+}

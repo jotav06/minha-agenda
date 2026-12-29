@@ -23,7 +23,7 @@ export function CollegeTasks() {
   }
 
   return (
-    <Card title="Tarefas da faculdade">
+    <Card title="Prazos da faculdade">
       <form className="form" onSubmit={e => void submit(e)}>
         <Field label="Atividade">
           <input name="title" maxLength={120} required />
@@ -40,7 +40,7 @@ export function CollegeTasks() {
       </form>
       <div className="subheading">
         {tasks.length === 0 ? (
-          <EmptyState>Nenhuma tarefa cadastrada.</EmptyState>
+          <EmptyState icon="calendar">Nenhum prazo por enquanto. Aproveite!</EmptyState>
         ) : (
           <ul className="list">
             {tasks.map(t => (
