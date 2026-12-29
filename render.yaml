@@ -3,7 +3,7 @@ databases:
   - name: minha-agenda-db
     databaseName: minha_agenda
     user: agenda_app
-    plan: basic
+    plan: basic-256mb
 services:
   - type: web
     name: minha-agenda-api
@@ -19,6 +19,6 @@ services:
           name: minha-agenda-db
           property: connectionString
       - key: AGENDA_ALLOWED_ORIGINS
-        value: https://jvfs06.github.io
+        value: https://jotav06.github.io
       - key: AGENDA_SECURE_COOKIES
-        value: "1"
+        value: '1'

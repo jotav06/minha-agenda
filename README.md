@@ -1,16 +1,29 @@
-# Minha Agenda 4.1 — PWA
+# Minha Agenda — PWA
+
+Agenda pessoal offline de treinos, estudos, inglês e CNH. É HTML, CSS e JavaScript puro, sem etapa de build. A versão atual fica em [`version.js`](version.js).
 
 ## Publicar no GitHub Pages
 
-1. Crie um repositório no GitHub. No plano gratuito, o GitHub Pages requer repositório público.
-2. Envie **o conteúdo desta pasta** à raiz do repositório (index.html, app.js, style.css, manifest.webmanifest, service-worker.js e a pasta icons).
-3. Vá a Settings → Pages → Deploy from a branch → main → /(root) → Save.
+1. Crie um repositório no GitHub. No plano gratuito, o GitHub Pages exige repositório público.
+2. Envie o repositório inteiro. O site é servido a partir da raiz; `node_modules/` não é versionado e as pastas `backend/` e `tests/` não afetam o app.
+3. Vá em Settings → Pages → Deploy from a branch → main → /(root) → Save.
 4. Abra `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/` no Chrome Android e use o menu Instalar aplicativo.
-5. Atualizações: substitua os arquivos no repositório e recarregue o app quando estiver online.
+5. **A cada publicação, aumente a versão em `version.js`.** O service worker usa esse número no nome do cache. Quem estiver com o app aberto verá o aviso **Nova versão disponível** e decide quando atualizar.
 
-## Executar localmente
+## Desenvolvimento
 
-Dentro desta pasta: `python3 -m http.server 8000` e abra http://localhost:8000/. Não abra via file://, pois recursos da PWA e IndexedDB podem ter restrições.
+- Servidor local: `npm run serve` (ou `python3 -m http.server 8000`) e abra http://localhost:8000/. Não abra via `file://`, pois a PWA e o IndexedDB têm restrições.
+- Testes: `npm test` (Node 20+). Formatação: `npm install` uma vez, depois `npm run format` antes de commitar. O CI confere com `npm run format:check`.
+- Arquivos novos carregados pelo `index.html` precisam entrar também na lista `ASSETS` do `service-worker.js`; um teste verifica isso.
+- O banco IndexedDB continua `minha-agenda-v2` (versão 1) e o backup JSON, no formato 3. Não altere esses valores sem uma migração.
+
+## Versão 4.4 — manutenção
+
+- Código-fonte formatado e legível (Prettier), sem mudança de comportamento.
+- Versão em um único lugar (`version.js`), exibida no cabeçalho e usada no cache offline.
+- Aviso de nova versão: a atualização só é aplicada quando o usuário toca em **Atualizar**, evitando misturar arquivos de versões diferentes. Na primeira atualização a partir da 4.3, a troca é automática, como antes.
+- O service worker só remove os caches deste app (no GitHub Pages, todos os repositórios do usuário compartilham a mesma origem).
+- Nenhuma alteração no IndexedDB, nos registros ou no formato do backup.
 
 ## Armazenamento e backup
 
@@ -76,12 +89,12 @@ Fonte temática: https://www.gov.br/transportes/pt-br/assuntos/transito/senatran
 ## Questões com base no Mosaico de Placas de Sinalização
 
 - 32 novas questões autorais, com 16 placas identificadas por código e ilustrações esquemáticas SVG embutidas no JavaScript (total 182 questões).
-- Fonte fornecida pelo usuário: *Mosaico de Placas de Sinalização.pdf*, páginas 1 (regulamentação), 2–3 (advertência) e 4 (indicação). Cada questão traz `sourceCode`, `sourcePage`, `sourceTitle` e `imageAlt`.
+- Fonte fornecida pelo usuário: _Mosaico de Placas de Sinalização.pdf_, páginas 1 (regulamentação), 2–3 (advertência) e 4 (indicação). Cada questão traz `sourceCode`, `sourcePage`, `sourceTitle` e `imageAlt`.
 - Os desenhos são esquemáticos, **não** reproduções exatas das placas oficiais. As questões não são questões oficiais de prova.
 - A fonte PDF não é redistribuída no repositório. Nenhuma alteração no esquema do IndexedDB; resultados continuam no backup existente.
 
 ## Banco Nacional de Questões (importação local)
 
-O arquivo fornecido pelo usuário, *Banco Nacional de Questões — Versão 1.0* (Ministério dos Transportes/SENATRAN), contém 1.500 questões em quatro módulos, divididas em duas partes. Para evitar redistribuição inadvertida do PDF e permitir revisão editorial, o banco é convertido em JSON e importado pelo usuário na seção CNH: **Importar Banco Nacional de Questões (JSON)**. O JSON deve ter o campo `questions`, com `id`, `part`, `module`, `difficulty`, `question`, `correctAnswer`, `wrongAnswers` (três itens), `explanation` e `plateCode` opcional. O arquivo gerado a partir do PDF é disponibilizado separadamente ao usuário.
+O arquivo fornecido pelo usuário, _Banco Nacional de Questões — Versão 1.0_ (Ministério dos Transportes/SENATRAN), contém 1.500 questões em quatro módulos, divididas em duas partes. Para evitar redistribuição inadvertida do PDF e permitir revisão editorial, o banco é convertido em JSON e importado pelo usuário na seção CNH: **Importar Banco Nacional de Questões (JSON)**. O JSON deve ter o campo `questions`, com `id`, `part`, `module`, `difficulty`, `question`, `correctAnswer`, `wrongAnswers` (três itens), `explanation` e `plateCode` opcional. O arquivo gerado a partir do PDF é disponibilizado separadamente ao usuário.
 
 A importação valida estrutura, IDs e tamanho, salva em `settings` sob a chave `cnhNationalBankV1` e acrescenta questões às já existentes. O histórico `records` e as configurações anteriores permanecem intactos; o banco também passa a integrar o backup JSON da agenda. Referências de placas são vinculadas aos desenhos esquemáticos do mosaico quando há correspondência. Os desenhos não são imagens oficiais e nem todas as questões possuem ilustração. O conteúdo original pode conter imprecisões e requer revisão individual antes de uso como fonte normativa.
