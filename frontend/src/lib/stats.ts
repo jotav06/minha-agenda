@@ -48,10 +48,12 @@ export function lastSevenDays(records: AgendaRecord[], end: ISODate = today()): 
     workouts: records.filter(r => r.type === 'workout' && r.date === date).length,
     minutes:
       minutes(records.filter((r): r is StudyRecord => r.type === 'study' && r.date === date)) +
-      records.reduce(
-        (sum, r) => (r.type === 'log' && r.date === date ? sum + toNumber(r.minutes) : sum),
-        0
-      )
+      records.reduce((sum, r) => {
+        if (!('date' in r) || r.date !== date) return sum;
+        if (r.type === 'log') return sum + toNumber(r.minutes);
+        if (r.type === 'run') return sum + Math.round(toNumber(r.duration) / 60);
+        return sum;
+      }, 0)
   }));
 }
 

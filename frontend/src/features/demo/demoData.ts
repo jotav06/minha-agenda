@@ -5,11 +5,13 @@ import type {
   FlashcardRecord,
   ISODate,
   SettingRow,
+  RunRecord,
   StudyRecord
 } from '../../db/types';
 import { addDays, lastDays, parseISODate, weekStart } from '../../lib/dates';
 import { DEFAULT_ROUTINE, taskKey } from '../schedule/routine';
 import { planFor } from '../workouts/plans';
+import { addFix, caloriesFor, packRoute, splitsOf, startTrack, type RunKind } from '../run/geo';
 
 /** Igual a `SIMULATION_PREFIX` da CNH, sem carregar os bancos de questões (há um teste). */
 export const DEMO_SIMULATION_PREFIX = 'Simulado CNH — ';
@@ -39,6 +41,54 @@ function random(seed: number) {
   return {
     chance: (p: number) => next() < p,
     int: (min: number, max: number) => min + Math.floor(next() * (max - min + 1))
+  };
+}
+
+/**
+ * Corrida fictícia: voltas numa elipse com um leve zigue-zague, como um GPS de verdade.
+ * Passa pelo mesmo cálculo do app, então distância, parciais e trajeto batem entre si.
+ */
+function demoRun(date: ISODate, kind: RunKind, km: number, pace: number, seed: number): RunRecord {
+  const rng = random(seed);
+  const [lat0, lng0] = [-23.5874, -46.6576];
+  const scale = (km * 1000) / 3700; // elipse de ~3,7 km de perímetro
+  const rx = 700 * scale;
+  const ry = 450 * scale;
+  const speed = 1000 / pace;
+  const every = 4;
+  const start = parseISODate(date).getTime() + (6 * 60 + rng.int(0, 50)) * 60_000;
+  let track = startTrack(kind, start);
+  // Avança pela elipse em passos de distância (quase) iguais, com o ritmo variando pouco.
+  let angle = 0;
+  let t = start;
+  while (angle < Math.PI * 2) {
+    const wobble = Math.sin(angle * 40) * 3 + rng.int(-2, 2);
+    const east = Math.cos(angle) * (rx + wobble);
+    const north = Math.sin(angle) * (ry + wobble);
+    track = addFix(track, {
+      lat: lat0 + north / 111_195,
+      lng: lng0 + east / (111_195 * Math.cos((lat0 * Math.PI) / 180)),
+      t,
+      accuracy: 6
+    });
+    const step = speed * every * (1 + rng.int(-4, 4) / 100);
+    angle += step / Math.hypot(rx * Math.sin(angle), ry * Math.cos(angle));
+    t += every * 1000;
+  }
+  const duration = Math.round((t - start) / 1000);
+  return {
+    id: `demo-corrida-${date}`,
+    type: 'run',
+    date,
+    startedAt: new Date(start).toISOString(),
+    kind,
+    distance: Math.round(track.distance),
+    duration,
+    elapsed: duration + rng.int(0, 90),
+    calories: caloriesFor(kind, track.distance, 78),
+    route: packRoute(track.points),
+    splits: splitsOf(track.points),
+    areaId: 'corrida'
   };
 }
 
@@ -236,6 +286,44 @@ export function buildDemoData(now: ISODate, seed = 2026): DemoData {
       });
   });
 
+  // Corridas às terças, quintas e sábados, ficando mais rápidas ao longo das semanas.
+  days.forEach((date, index) => {
+    const weekday = parseISODate(date).getDay();
+    if (date === now || ![2, 4, 6].includes(weekday)) return;
+    const walk = weekday === 4 && index % 2 === 0;
+    const km = walk ? 3 : 4 + (index % 3) + (weekday === 6 ? 2 : 0);
+    const pace = walk ? 610 : Math.round(360 - index * 0.9);
+    records.push(demoRun(date, walk ? 'walk' : 'run', km, pace, seed + index));
+  });
+
+  // A rotina de exemplo ligada às áreas (a pista do dia fica colorida), com as corridas.
+  const areaOf = (label: string) =>
+    /^Treino/.test(label)
+      ? 'workouts'
+      : label === 'Inglês'
+        ? 'english'
+        : label.startsWith('Faculdade')
+          ? 'college'
+          : label.startsWith('CNH')
+            ? 'cnh'
+            : label.startsWith('Leitura')
+              ? 'leitura'
+              : undefined;
+  const routine = DEFAULT_ROUTINE.map((items, day) => {
+    const linked = items.map(i => {
+      const areaId = areaOf(i.label);
+      return areaId ? { ...i, areaId } : { ...i };
+    });
+    if ([2, 4, 6].includes(day))
+      linked.unshift({
+        id: `demo-corrida-${String(day)}`,
+        time: '06:00–06:40',
+        label: 'Corrida no parque',
+        areaId: 'corrida'
+      });
+    return linked;
+  });
+
   const goals = { workouts: 5, english: 5, college: 180, cnh: 90 };
   return {
     records,
@@ -244,14 +332,37 @@ export function buildDemoData(now: ISODate, seed = 2026): DemoData {
       {
         key: 'areas',
         value: [
-          { id: 'workouts', name: 'Treinos', icon: 'dumbbell', measure: 'days', goal: 5 },
-          { id: 'english', name: 'Inglês', icon: 'book', measure: 'days', goal: 5 },
-          { id: 'college', name: 'Faculdade', icon: 'cards', measure: 'minutes', goal: 180 },
-          { id: 'cnh', name: 'CNH', icon: 'car', measure: 'minutes', goal: 90 },
-          { id: 'leitura', name: 'Leitura', icon: 'leaf', measure: 'minutes', goal: 120 }
+          {
+            id: 'workouts',
+            name: 'Treinos',
+            icon: 'dumbbell',
+            measure: 'days',
+            goal: 5,
+            color: 'lime'
+          },
+          { id: 'corrida', name: 'Corrida', icon: 'run', measure: 'km', goal: 15, color: 'orange' },
+          { id: 'english', name: 'Inglês', icon: 'book', measure: 'days', goal: 5, color: 'sky' },
+          {
+            id: 'college',
+            name: 'Faculdade',
+            icon: 'cards',
+            measure: 'minutes',
+            goal: 180,
+            color: 'violet'
+          },
+          { id: 'cnh', name: 'CNH', icon: 'car', measure: 'minutes', goal: 90, color: 'amber' },
+          {
+            id: 'leitura',
+            name: 'Leitura',
+            icon: 'leaf',
+            measure: 'minutes',
+            goal: 120,
+            color: 'teal'
+          }
         ]
       },
-      { key: 'cnhPlan', value: { examDate: addDays(now, 24) } }
+      { key: 'cnhPlan', value: { examDate: addDays(now, 24) } },
+      { key: 'routine', value: routine }
     ]
   };
 }

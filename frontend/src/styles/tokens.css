@@ -32,6 +32,14 @@
   --radius: 24px;
   --radius-sm: 14px;
   --focus: 0 0 0 3px rgb(198 241 53 / 40%);
+  --area-lime: #c6f135;
+  --area-orange: #ff8a3d;
+  --area-sky: #4cc3ff;
+  --area-violet: #a98bff;
+  --area-pink: #ff6fae;
+  --area-teal: #3ee0c0;
+  --area-amber: #ffc53d;
+  --area-coral: #ff6b6b;
   color-scheme: dark;
 }
 
@@ -58,6 +66,14 @@
   --shadow: 0 1px 2px rgb(15 17 20 / 4%), 0 6px 20px rgb(15 17 20 / 5%);
   --shadow-float: 0 16px 40px rgb(15 17 20 / 18%);
   --focus: 0 0 0 3px rgb(75 110 0 / 35%);
+  --area-lime: #5b8500;
+  --area-orange: #d4570b;
+  --area-sky: #0b7fc0;
+  --area-violet: #6a4bd8;
+  --area-pink: #c8306f;
+  --area-teal: #0f8f7a;
+  --area-amber: #a86f00;
+  --area-coral: #c62f2f;
   color-scheme: light;
 }
 
@@ -85,6 +101,14 @@
     --shadow: 0 1px 2px rgb(15 17 20 / 4%), 0 6px 20px rgb(15 17 20 / 5%);
     --shadow-float: 0 16px 40px rgb(15 17 20 / 18%);
     --focus: 0 0 0 3px rgb(75 110 0 / 35%);
+    --area-lime: #5b8500;
+    --area-orange: #d4570b;
+    --area-sky: #0b7fc0;
+    --area-violet: #6a4bd8;
+    --area-pink: #c8306f;
+    --area-teal: #0f8f7a;
+    --area-amber: #a86f00;
+    --area-coral: #c62f2f;
     color-scheme: light;
   }
 }

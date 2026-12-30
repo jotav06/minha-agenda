@@ -11,9 +11,22 @@ import './styles/features.css';
 import './styles/flows.css';
 import './styles/screens.css';
 import './styles/personal.css';
+import './styles/motion.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Elemento #root não encontrado');
+
+/** Tira a abertura (os dois "p" subindo) quando o app aparece, sem cortar a animação. */
+function hideSplash() {
+  const splash = document.getElementById('splash');
+  if (!splash) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = reduced ? 0 : Math.max(0, 1100 - performance.now());
+  setTimeout(() => {
+    splash.classList.add('is-out');
+    setTimeout(() => splash.remove(), 350);
+  }, wait);
+}
 
 const render = () => {
   createRoot(root).render(
@@ -21,6 +34,7 @@ const render = () => {
       <App />
     </StrictMode>
   );
+  requestAnimationFrame(hideSplash);
 };
 
 // No modo demonstração, grava os dados fictícios antes de mostrar o app.

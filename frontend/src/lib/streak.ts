@@ -1,10 +1,16 @@
 import type { AgendaRecord, ISODate } from '../db/types';
 import { addDays, parseISODate, today } from './dates';
 
-/** Conta para a sequência: treino, estudo, atividade de uma área, rotina feita ou medida. */
+/** Conta para a sequência: treino, estudo, corrida, atividade de uma área, rotina feita ou medida. */
 export function isActivity(r: AgendaRecord): r is Extract<AgendaRecord, { date: ISODate }> {
   if (r.type === 'task') return !r.skipped;
-  return r.type === 'workout' || r.type === 'study' || r.type === 'physical' || r.type === 'log';
+  return (
+    r.type === 'workout' ||
+    r.type === 'study' ||
+    r.type === 'physical' ||
+    r.type === 'log' ||
+    r.type === 'run'
+  );
 }
 
 /** Dias com alguma atividade. */

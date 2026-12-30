@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { Icon } from '../components/Icon';
+import { Logo } from '../components/Logo';
 import { Button } from '../components/ui';
 import { SyncBadge } from '../sync/SyncBadge';
 import { HomePage } from '../features/home/HomePage';
@@ -36,11 +37,13 @@ const StudiesPage = page(() => import('../features/studies/StudiesPage'), 'Studi
 const ProgressPage = page(() => import('../features/progress/ProgressPage'), 'ProgressPage');
 const LearnPage = page(() => import('../features/learn/LearnPage'), 'LearnPage');
 const MorePage = page(() => import('../features/more/MorePage'), 'MorePage');
+const RunPage = page(() => import('../features/run/RunPage'), 'RunPage');
 const DataPage = page(() => import('../features/data/DataPage'), 'DataPage');
 
 const PAGES: Record<RouteId, ComponentType> = {
   inicio: HomePage,
   agenda: AgendaPage,
+  corrida: RunPage,
   treinos: WorkoutsPage,
   estudos: StudiesPage,
   progresso: ProgressPage,
@@ -65,11 +68,9 @@ export function App() {
       <header className="app-bar">
         <div className="app-bar-inner">
           <div className="brand">
-            <span className="brand-mark" aria-hidden="true">
-              <Icon name="bolt" size={20} />
-            </span>
+            <Logo />
             <div>
-              <h1>Minha Agenda</h1>
+              <h1>Ippo</h1>
               <p className="brand-tagline">Um passo de cada vez.</p>
             </div>
           </div>

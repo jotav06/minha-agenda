@@ -1,10 +1,21 @@
-# Minha Agenda
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/ippo-horizontal-escuro.svg">
+    <img src="docs/marca/ippo-horizontal-claro.svg" alt="Ippo" width="260">
+  </picture>
+</p>
+
+# Ippo
+
+> 一歩 (_ippo_) quer dizer "um passo" em japonês. A marca são dois "p": o passo que você já
+> deu e o próximo, um degrau acima. Antes, o projeto se chamava Minha Agenda.
 
 [![Frontend](https://github.com/jotav06/minha-agenda/actions/workflows/checks.yml/badge.svg)](https://github.com/jotav06/minha-agenda/actions/workflows/checks.yml)
 [![Backend (FastAPI)](https://github.com/jotav06/minha-agenda/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/jotav06/minha-agenda/actions/workflows/backend-tests.yml)
 [![Deploy no GitHub Pages](https://github.com/jotav06/minha-agenda/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/jotav06/minha-agenda/actions/workflows/deploy-pages.yml)
 
-PWA **offline-first** para organizar treinos, estudos, metas semanais e compromissos. Funciona
+PWA **offline-first** para montar a semana do seu jeito: rotina, metas por área, sequência
+de dias e compromissos. Funciona
 sem internet, instala no celular como um app e guarda os dados no próprio aparelho. Uma API
 FastAPI opcional sincroniza os dados entre aparelhos.
 
@@ -34,7 +45,7 @@ restrições reais (hospedagem gratuita, sem domínio próprio, uso no celular s
 - **Dados oficiais com processo reprodutível:** as 1.500 questões do Banco Nacional de
   Questões (Senatran) são extraídas do PDF por um script Python que confere a contagem de cada
   módulo; as placas vêm do Wikimedia Commons com licença e autor registrados.
-- **Qualidade medida:** 112 testes no frontend e 29 no backend, TypeScript strict, mypy strict
+- **Qualidade medida:** 130 testes no frontend e 29 no backend, TypeScript strict, mypy strict
   e Lighthouse 98–100 em todas as categorias.
 
 ## Arquitetura
@@ -98,7 +109,7 @@ sequenceDiagram
 
 | Área               | Como                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------- |
-| Testes do frontend | 112 testes (Vitest + Testing Library): regras puras, banco, sincronização e telas         |
+| Testes do frontend | 130 testes (Vitest + Testing Library): regras puras, banco, sincronização e telas         |
 | Testes do backend  | 29 testes (pytest) em SQLite **e** PostgreSQL no CI, mais um teste de modelos × migrações |
 | Tipos              | TypeScript strict com `noUncheckedIndexedAccess`; mypy strict no Python                   |
 | Lint e formatação  | ESLint (typescript-eslint `strictTypeChecked`), Prettier, ruff                            |
@@ -124,12 +135,19 @@ e o gerador da demonstração são baixados só quando usados.
 ## Funcionalidades
 
 - **Do seu jeito:** cada pessoa escolhe o que acompanhar (treino, inglês, faculdade, CNH ou
-  áreas próprias, como leitura ou violão), conta por dias ou minutos e define a meta de cada uma.
+  áreas próprias, como leitura ou violão), conta por dias, minutos ou km, define a meta e a
+  cor de cada uma.
 - **Primeiro acesso guiado:** escolhe as áreas e monta a semana a partir delas (dias e
   horário de cada uma); quem pula começa do zero, sem rotina de exemplo.
 - **Hoje:** o próximo passo da rotina conforme a hora, com "Feito!", "Mais tarde" (adia 30
   min) e "Pular hoje"; a frase da semana apontando a meta mais perto de ser batida, sequência
-  de dias, metas por área, checklist do dia e os próximos compromissos e prazos.
+  de dias, metas por área e a "pista" do dia: cada atividade é um passo na cor da área, com
+  a linha preenchendo conforme você avança e um marcador de "você está aqui".
+- **Corrida e caminhada com GPS:** mapa do trajeto (OpenStreetMap), distância, tempo, ritmo
+  atual e médio, calorias estimadas pelo peso, subida e parciais por km. A tela fica acesa
+  durante a gravação, e a atividade em andamento sobrevive a recarregar o app. O histórico
+  mostra o desenho de cada trajeto, e cada corrida gera uma imagem pronta para stories,
+  para baixar ou compartilhar.
 - **Lembretes:** notificações antes das atividades da rotina e às 20h quando a sequência está
   em risco (com o app aberto ou instalado rodando em segundo plano).
 - **Botão +:** registra treino, tempo numa área, compromisso ou peso numa folha rápida, sem
@@ -143,7 +161,8 @@ e o gerador da demonstração são baixados só quando usados.
   oficial de cada resposta; resultado com revisão), plano até a prova (questões por dia,
   assunto em foco e prontidão) e flashcards com revisão espaçada.
 - **Progresso:** dias seguidos e recorde, anéis de meta com comparação com a semana passada,
-  gráficos dos últimos 7 dias, mapa de consistência de 15 semanas e metas ajustáveis.
+  gráficos dos últimos 7 dias, corrida no mês (comparada com o anterior) e km por semana,
+  mapa de consistência de 15 semanas e metas ajustáveis.
 - **Mais:** treinos, diário (estudos e áreas próprias, com filtro) e ferramentas recolhíveis:
   Pomodoro, descanso entre séries, prazos da faculdade, peso e medidas e tema escuro (padrão), claro ou do sistema.
 - **Excluir sem medo:** a exclusão é imediata, com "Desfazer" no aviso.
@@ -154,7 +173,7 @@ e o gerador da demonstração são baixados só quando usados.
 
 | Camada    | Tecnologias                                                                                        |
 | --------- | -------------------------------------------------------------------------------------------------- |
-| Frontend  | React 19 · TypeScript (strict) · Vite · Dexie (IndexedDB) · Zod · Workbox                          |
+| Frontend  | React 19 · TypeScript (strict) · Vite · Dexie (IndexedDB) · Zod · Workbox · Leaflet                |
 | Backend   | FastAPI · Pydantic v2 · SQLAlchemy 2.0 · Alembic · PostgreSQL — veja [backend/](backend/README.md) |
 | Qualidade | Vitest · Testing Library · ESLint · Prettier · pytest · ruff · mypy                                |
 | Deploy    | GitHub Pages via GitHub Actions · API no Render · banco no Neon                                    |

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { AgendaRecord, Area } from '../db/types';
-import { areaProgress, legacyAreas, newAreaId, parseAreas } from './areas';
+import {
+  areaProgress,
+  colorOf,
+  formatAmount,
+  freeColor,
+  legacyAreas,
+  newAreaId,
+  parseAreas
+} from './areas';
 
 const WEEK = '2026-12-28';
 const leitura: Area = {
@@ -109,5 +117,38 @@ describe('newAreaId', () => {
     expect(newAreaId('Violão & Canto', [])).toBe('violao-canto');
     expect(newAreaId('Leitura', [leitura])).toBe('leitura-2');
     expect(newAreaId('CNH', [])).toBe('cnh-2');
+  });
+});
+
+describe('corrida, km e cores', () => {
+  const corrida: Area = { id: 'corrida', name: 'Corrida', icon: 'run', measure: 'km', goal: 15 };
+  const run = (date: string, distance: number, areaId?: string): AgendaRecord => ({
+    type: 'run',
+    id: date,
+    date,
+    startedAt: `${date}T07:00:00.000Z`,
+    kind: 'run',
+    distance,
+    duration: 1800,
+    elapsed: 1800,
+    calories: 300,
+    route: '',
+    splits: [],
+    ...(areaId ? { areaId } : {})
+  });
+
+  it('soma os km das corridas ligadas à área', () => {
+    const records = [run('2026-12-28', 5230, 'corrida'), run('2026-12-30', 4100, 'corrida')];
+    records.push(run('2026-12-29', 9000));
+    expect(areaProgress(corrida, records, WEEK)).toBe(9.3);
+    expect(formatAmount(corrida, 9.3)).toBe('9,3');
+    expect(areaProgress({ ...corrida, measure: 'minutes', goal: 60 }, records, WEEK)).toBe(60);
+  });
+
+  it('guarda a cor válida e escolhe uma livre para a área nova', () => {
+    expect(parseAreas([{ ...corrida, color: 'sky' }])).toEqual([{ ...corrida, color: 'sky' }]);
+    expect(parseAreas([{ ...corrida, color: 'dourado' }])).toEqual([corrida]);
+    expect(colorOf(corrida, 1)).toBe('orange');
+    expect(freeColor([{ ...corrida, color: 'lime' }, { ...leitura }])).toBe('sky');
   });
 });

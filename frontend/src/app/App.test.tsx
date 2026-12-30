@@ -20,7 +20,7 @@ describe('App', () => {
   it('no primeiro acesso a pessoa escolhe as áreas e monta a própria semana', async () => {
     const user = userEvent.setup();
     render(<App />);
-    expect(screen.getByRole('heading', { name: 'Minha Agenda' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ippo' })).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: /Bora!/ }));
 
     // Uma área pronta, uma sugestão e uma criada do zero.
@@ -281,5 +281,61 @@ describe('Sincronização', () => {
       'https://api.example.com/api/auth/register',
       expect.objectContaining({ method: 'POST' })
     );
+  });
+
+  it('mostra a corrida salva no histórico, com parciais e a imagem para compartilhar', async () => {
+    await skipOnboarding();
+    await saveRecord({
+      type: 'run',
+      id: 'r1',
+      date: '2026-12-29',
+      startedAt: '2026-12-29T09:10:00.000Z',
+      kind: 'run',
+      distance: 5230,
+      duration: 1650,
+      elapsed: 1700,
+      calories: 366,
+      route: '_p~iF~ps|U_ulLnnqC_mqNvxq`@',
+      splits: [320, 315, 318, 330, 312]
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await go('corrida');
+    const item = await screen.findByRole('button', { name: /5,23 km/ });
+    expect(item).toHaveTextContent('366 kcal');
+    await user.click(item);
+    expect(await screen.findByRole('heading', { name: /Corrida de/ })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Parciais por km' })).toHaveTextContent('5\'12"');
+    expect(screen.getByRole('button', { name: /Baixar imagem/ })).toBeInTheDocument();
+    await go('inicio');
+  });
+
+  it('começa a gravar uma corrida e avisa quando falta a permissão de localização', async () => {
+    await skipOnboarding();
+    const clearWatch = vi.fn();
+    const watchPosition = vi.fn((_ok: PositionCallback, fail?: PositionErrorCallback | null) => {
+      fail?.({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError);
+      return 7;
+    });
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { watchPosition, clearWatch }
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await go('corrida');
+    await user.click(await screen.findByRole('button', { name: /Correr/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Libere a localização');
+    expect(localStorage.getItem('minha-agenda:corrida-em-andamento')).toContain('"kind":"run"');
+    await user.click(screen.getByRole('button', { name: /Pausar/ }));
+    await user.click(screen.getByRole('button', { name: /Finalizar/ }));
+    expect(await screen.findByRole('heading', { name: 'Corrida finalizada' })).toBeInTheDocument();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await user.click(screen.getByRole('button', { name: 'Descartar' }));
+    expect(await screen.findByRole('button', { name: /Correr/ })).toBeInTheDocument();
+    expect(localStorage.getItem('minha-agenda:corrida-em-andamento')).toBeNull();
+    expect(clearWatch).toHaveBeenCalledWith(7);
+    Reflect.deleteProperty(navigator, 'geolocation');
+    await go('inicio');
   });
 });

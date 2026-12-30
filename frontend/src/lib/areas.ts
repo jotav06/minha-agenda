@@ -2,6 +2,7 @@ import { useSetting } from '../db/repository';
 import type {
   AgendaRecord,
   Area,
+  AreaColor,
   AreaMeasure,
   BuiltinAreaId,
   Goals,
@@ -35,7 +36,7 @@ export const SUGGESTED_AREAS: Area[] = [
   { id: 'meditacao', name: 'Meditação', icon: 'leaf', measure: 'days', goal: 5 },
   { id: 'programacao', name: 'Programação', icon: 'code', measure: 'minutes', goal: 300 },
   { id: 'musica', name: 'Instrumento', icon: 'music', measure: 'minutes', goal: 120 },
-  { id: 'corrida', name: 'Corrida', icon: 'flame', measure: 'days', goal: 3 },
+  { id: 'corrida', name: 'Corrida', icon: 'run', measure: 'km', goal: 15 },
   { id: 'saude', name: 'Autocuidado', icon: 'heart', measure: 'days', goal: 4 }
 ];
 
@@ -44,6 +45,7 @@ export const AREA_ICONS: IconName[] = [
   'book',
   'dumbbell',
   'flame',
+  'run',
   'code',
   'music',
   'leaf',
@@ -56,10 +58,65 @@ export const AREA_ICONS: IconName[] = [
 
 export const MEASURE_LABEL: Record<AreaMeasure, string> = {
   days: 'dias por semana',
-  minutes: 'min por semana'
+  minutes: 'min por semana',
+  km: 'km por semana'
 };
 
-export const unitOf = (area: Area) => (area.measure === 'days' ? 'dias' : 'min');
+const UNIT: Record<AreaMeasure, string> = { days: 'dias', minutes: 'min', km: 'km' };
+export const unitOf = (area: Area) => UNIT[area.measure];
+
+/** Quantidade da área para mostrar: km com uma casa decimal e vírgula; o resto, inteiro. */
+export const formatAmount = (area: Area, n: number) =>
+  area.measure === 'km'
+    ? n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+    : String(Math.round(n));
+
+/** Meta inicial ao criar uma área ou trocar a forma de contar. */
+export const DEFAULT_GOAL: Record<AreaMeasure, number> = { days: 3, minutes: 120, km: 15 };
+
+export const AREA_COLORS: AreaColor[] = [
+  'lime',
+  'orange',
+  'sky',
+  'violet',
+  'pink',
+  'teal',
+  'amber',
+  'coral'
+];
+
+export const COLOR_NAME: Record<AreaColor, string> = {
+  lime: 'verde-limão',
+  orange: 'laranja',
+  sky: 'azul',
+  violet: 'roxo',
+  pink: 'rosa',
+  teal: 'verde-água',
+  amber: 'amarelo',
+  coral: 'coral'
+};
+
+const isColor = (value: unknown): value is AreaColor => (AREA_COLORS as unknown[]).includes(value);
+
+/** Cor salva ou, sem ela, a da posição da área na lista. */
+export const colorOf = (area: Area, index: number): AreaColor =>
+  area.color ?? AREA_COLORS[index % AREA_COLORS.length] ?? 'lime';
+
+/** Variável CSS da cor da área, para usar em `style`. */
+export const colorVar = (color: AreaColor) => `var(--area-${color})`;
+
+/** A primeira cor que nenhuma área usa ainda (ou a seguinte, se todas estiverem em uso). */
+export function freeColor(areas: readonly Area[]): AreaColor {
+  const used = new Set(areas.map(colorOf));
+  return (
+    AREA_COLORS.find(c => !used.has(c)) ?? AREA_COLORS[areas.length % AREA_COLORS.length] ?? 'lime'
+  );
+}
+
+/** Mapa área → cor, para quem só tem o id (rotina, corridas). */
+export function areaColors(areas: readonly Area[]): Map<string, AreaColor> {
+  return new Map(areas.map((a, i) => [a.id, colorOf(a, i)]));
+}
 
 export const iconOf = (area: Area): IconName =>
   (AREA_ICONS as string[]).includes(area.icon) ? (area.icon as IconName) : 'target';
@@ -73,8 +130,12 @@ export function legacyAreas(goals?: Partial<Goals>): Area[] {
 }
 
 /** Passo e limite dos botões − e + da meta. */
-export const goalStep = (measure: AreaMeasure) =>
-  measure === 'days' ? { step: 1, max: 7 } : { step: 30, max: 2400 };
+const STEPS: Record<AreaMeasure, { step: number; max: number }> = {
+  days: { step: 1, max: 7 },
+  minutes: { step: 30, max: 2400 },
+  km: { step: 5, max: 300 }
+};
+export const goalStep = (measure: AreaMeasure) => STEPS[measure];
 
 const isText = (value: unknown, max: number): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= max;
@@ -88,13 +149,15 @@ export function parseAreas(value: unknown): Area[] | undefined {
   const areas: Area[] = [];
   for (const raw of (value as unknown[]).slice(0, 30)) {
     if (typeof raw !== 'object' || raw === null) continue;
-    const { id, name, icon, measure, goal } = raw as Record<string, unknown>;
+    const { id, name, icon, measure, goal, color } = raw as Record<string, unknown>;
     if (!isText(id, 80) || !isText(name, 40) || typeof icon !== 'string') continue;
-    if (measure !== 'days' && measure !== 'minutes') continue;
+    if (measure !== 'days' && measure !== 'minutes' && measure !== 'km') continue;
     if (areas.some(a => a.id === id)) continue;
     const { max } = goalStep(measure);
     const target = Math.min(max, Math.max(0, Math.round(toNumber(goal))));
-    areas.push({ id, name: name.trim(), icon, measure, goal: target });
+    const area: Area = { id, name: name.trim(), icon, measure, goal: target };
+    if (isColor(color)) area.color = color;
+    areas.push(area);
   }
   return areas;
 }
@@ -120,10 +183,11 @@ export function newAreaId(name: string, taken: readonly Area[]): string {
   return id;
 }
 
-/** O quanto já foi feito na semana para uma área: dias distintos ou minutos somados. */
+/** O quanto já foi feito na semana para uma área: dias distintos, minutos ou km somados. */
 export function areaProgress(area: Area, records: AgendaRecord[], week: ISODate): number {
   const days = new Set<ISODate>();
   let minutes = 0;
+  let meters = 0;
   const add = (date: ISODate, mins: number) => {
     days.add(date);
     minutes += Math.max(0, toNumber(mins));
@@ -135,6 +199,11 @@ export function areaProgress(area: Area, records: AgendaRecord[], week: ISODate)
     else if (r.type === 'task' && !r.skipped && r.areaId === area.id) add(r.date, r.minutes ?? 0);
     else if (r.type === 'workout' && area.id === 'workouts') add(r.date, 0);
     else if (r.type === 'study' && study !== undefined && r.area === study) add(r.date, r.minutes);
+    else if (r.type === 'run' && r.areaId === area.id) {
+      add(r.date, Math.round(toNumber(r.duration) / 60));
+      meters += Math.max(0, toNumber(r.distance));
+    }
   }
+  if (area.measure === 'km') return Math.round(meters / 100) / 10;
   return area.measure === 'days' ? days.size : minutes;
 }

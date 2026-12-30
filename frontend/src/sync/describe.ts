@@ -62,5 +62,7 @@ export function describeItem(
       return `Rotina: ${r.label ?? ''}${r.skipped ? ' (pulada)' : ''}${when(r.date)}`;
     case 'log':
       return `Atividade: ${String(r.minutes ?? '')} min${when(r.date)}`;
+    case 'run':
+      return `${r.kind === 'walk' ? 'Caminhada' : 'Corrida'}: ${((r.distance ?? 0) / 1000).toFixed(2).replace('.', ',')} km${when(r.date)}`;
   }
 }

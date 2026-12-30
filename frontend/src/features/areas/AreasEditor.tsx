@@ -1,10 +1,16 @@
-import { useState, type SubmitEvent } from 'react';
+import { useState, type CSSProperties, type SubmitEvent } from 'react';
 import { Icon } from '../../components/Icon';
 import { Button, Chips, Field } from '../../components/ui';
 import type { Area, AreaMeasure } from '../../db/types';
 import {
+  AREA_COLORS,
   AREA_ICONS,
   BUILTIN_AREAS,
+  COLOR_NAME,
+  colorOf,
+  colorVar,
+  DEFAULT_GOAL,
+  freeColor,
   goalStep,
   iconOf,
   isBuiltin,
@@ -16,7 +22,8 @@ import { GoalStepper } from '../progress/GoalSteppers';
 const SUGGESTIONS: Area[] = [...Object.values(BUILTIN_AREAS), ...SUGGESTED_AREAS];
 const MEASURES = [
   ['days', 'Dias'],
-  ['minutes', 'Minutos']
+  ['minutes', 'Minutos'],
+  ['km', 'Km']
 ] as const;
 
 /**
@@ -35,17 +42,31 @@ export function AreasEditor({
   const update = (id: string, change: Partial<Area>) =>
     onChange(areas.map(a => (a.id === id ? { ...a, ...change } : a)));
   const toggle = (area: Area) =>
-    onChange(has(area.id) ? areas.filter(a => a.id !== area.id) : [...areas, area]);
+    onChange(
+      has(area.id)
+        ? areas.filter(a => a.id !== area.id)
+        : [...areas, { ...area, color: freeColor(areas) }]
+    );
 
   function create(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const input = e.currentTarget.elements.namedItem('area-name') as HTMLInputElement;
     const name = input.value.trim();
     if (!name) return;
-    const goal = measure === 'days' ? 3 : 120;
-    onChange([...areas, { id: newAreaId(name, areas), name, icon: 'target', measure, goal }]);
+    const id = newAreaId(name, areas);
+    const goal = DEFAULT_GOAL[measure];
+    const color = freeColor(areas);
+    onChange([
+      ...areas,
+      { id, name, icon: measure === 'km' ? 'run' : 'target', measure, goal, color }
+    ]);
     input.value = '';
   }
+
+  const nextColor = (area: Area, index: number) => {
+    const i = AREA_COLORS.indexOf(colorOf(area, index));
+    return AREA_COLORS[(i + 1) % AREA_COLORS.length] ?? 'lime';
+  };
 
   const nextIcon = (area: Area) => {
     const i = AREA_ICONS.indexOf(iconOf(area));
@@ -81,16 +102,28 @@ export function AreasEditor({
 
       {areas.length > 0 && (
         <ul className="area-list">
-          {areas.map(area => (
-            <li key={area.id} className="area-row">
-              <button
-                type="button"
-                className="area-icon"
-                aria-label={`Trocar o ícone de ${area.name}`}
-                onClick={() => update(area.id, { icon: nextIcon(area) })}
-              >
-                <Icon name={iconOf(area)} />
-              </button>
+          {areas.map((area, index) => (
+            <li
+              key={area.id}
+              className="area-row"
+              style={{ '--area-color': colorVar(colorOf(area, index)) } as CSSProperties}
+            >
+              <div className="area-look">
+                <button
+                  type="button"
+                  className="area-icon"
+                  aria-label={`Trocar o ícone de ${area.name}`}
+                  onClick={() => update(area.id, { icon: nextIcon(area) })}
+                >
+                  <Icon name={iconOf(area)} />
+                </button>
+                <button
+                  type="button"
+                  className="area-swatch"
+                  aria-label={`Trocar a cor de ${area.name} (agora ${COLOR_NAME[colorOf(area, index)]})`}
+                  onClick={() => update(area.id, { color: nextColor(area, index) })}
+                />
+              </div>
               <div className="area-row-main">
                 {isBuiltin(area.id) ? (
                   <strong>{area.name}</strong>
@@ -105,7 +138,7 @@ export function AreasEditor({
                     onChange={m =>
                       update(area.id, {
                         measure: m,
-                        goal: Math.min(goalStep(m).max, m === 'days' ? 3 : 120)
+                        goal: Math.min(goalStep(m).max, DEFAULT_GOAL[m])
                       })
                     }
                   />
