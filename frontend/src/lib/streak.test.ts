@@ -57,3 +57,29 @@ describe('heatmapWeeks', () => {
     expect(weeks[1]?.[3]).toBeNull();
   });
 });
+
+describe('atividades puladas e de áreas próprias', () => {
+  it('rotina pulada não conta; tempo numa área própria conta', () => {
+    const skipped: AgendaRecord = {
+      type: 'task',
+      id: 't1',
+      date: '2026-12-29',
+      day: 2,
+      time: '',
+      label: 'Leitura',
+      skipped: true
+    };
+    const log: AgendaRecord = {
+      type: 'log',
+      id: 'l1',
+      date: '2026-12-28',
+      areaId: 'leitura',
+      minutes: 20
+    };
+    expect(streak([skipped, log], '2026-12-29')).toEqual({
+      current: 1,
+      best: 1,
+      activeToday: false
+    });
+  });
+});

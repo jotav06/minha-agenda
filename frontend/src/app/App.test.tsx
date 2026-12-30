@@ -17,18 +17,50 @@ const go = async (route: string) => {
 };
 
 describe('App', () => {
-  it('no primeiro acesso guia em 3 passos e salva as metas', async () => {
+  it('no primeiro acesso a pessoa escolhe as áreas e monta a própria semana', async () => {
     const user = userEvent.setup();
     render(<App />);
     expect(screen.getByRole('heading', { name: 'Minha Agenda' })).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: /Bora!/ }));
+
+    // Uma área pronta, uma sugestão e uma criada do zero.
+    await user.click(screen.getByRole('button', { name: /Treinos/ }));
     await user.click(screen.getByRole('button', { name: 'Mais Treinos' }));
+    await user.type(screen.getByLabelText('Criar uma área sua'), 'Violão');
+    await user.click(screen.getByRole('radio', { name: 'Dias' }));
+    await user.click(screen.getByRole('button', { name: /Adicionar/ }));
     await user.click(screen.getByRole('button', { name: /Continuar/ }));
-    await user.click(screen.getByRole('button', { name: 'Usar o modelo' }));
+
+    // Violão (3 dias) vem em segunda, quarta e sexta; troca a sexta pelo sábado, às 19h.
+    await user.click(screen.getByRole('button', { name: 'Violão Sexta' }));
+    await user.click(screen.getByRole('button', { name: 'Violão Sábado' }));
+    await user.type(screen.getByLabelText('Horário de Violão'), '19:00');
+    await user.click(screen.getByRole('button', { name: /Criar minha semana/ }));
 
     expect(await screen.findByRole('heading', { name: 'Sua semana' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Próximo passo' })).toBeInTheDocument();
-    expect((await db.settings.get('goals'))?.value).toMatchObject({ workouts: 6 });
+    expect(screen.getByRole('img', { name: 'Violão: 0 de 3 dias' })).toBeInTheDocument();
+    expect((await db.settings.get('areas'))?.value).toEqual([
+      expect.objectContaining({ id: 'workouts', goal: 6 }),
+      expect.objectContaining({ id: 'violao', name: 'Violão', measure: 'days', goal: 3 })
+    ]);
+    const routine = (await db.settings.get('routine'))?.value as { id: string; time: string }[][];
+    expect(routine[6]).toContainEqual({
+      id: 'violao-6',
+      time: '19:00–19:30',
+      label: 'Violão',
+      areaId: 'violao'
+    });
+    expect(routine[5]?.some(i => i.id === 'violao-5')).toBe(false);
+  });
+
+  it('quem pula o primeiro acesso começa sem a rotina de exemplo', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: 'Pular' }));
+    expect(await screen.findByText(/ainda não escolheu o que acompanhar/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Próximo passo' })).toHaveTextContent(
+      'Nada na rotina hoje'
+    );
   });
 
   it('marca uma atividade da rotina e a salva no banco', async () => {

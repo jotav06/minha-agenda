@@ -23,6 +23,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/database';
 import { getAccount } from '../sync/account';
 import { useAutoSync } from '../sync/controller';
+import { useReminders } from '../features/reminders/useReminders';
 
 // Só o Início vai no carregamento inicial; as outras telas são baixadas ao abrir
 // (e ficam no cache offline). O banco da CNH é baixado só ao abrir o simulado.
@@ -51,6 +52,7 @@ const PAGES: Record<RouteId, ComponentType> = {
 export function App() {
   useThemeSync();
   useAutoSync();
+  useReminders();
   const synced = useLiveQuery(async () => !IS_DEMO && (await getAccount(db)) !== undefined, []);
   const route = useHashRoute();
   const { canInstall, install } = useInstallPrompt();

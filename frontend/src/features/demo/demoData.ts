@@ -223,8 +223,35 @@ export function buildDemoData(now: ISODate, seed = 2026): DemoData {
     records.push(card);
   });
 
+  // Uma área criada pela pessoa, além das prontas: mostra que o app não é só treino e estudo.
+  days.forEach((date, index) => {
+    if (index % 2 === 1 && date !== now)
+      records.push({
+        id: `demo-leitura-${date}`,
+        type: 'log',
+        date,
+        areaId: 'leitura',
+        minutes: 20 + ((index * 7) % 4) * 5,
+        note: pick(['O hobbit', 'Hábitos atômicos', 'Dom Casmurro'], Math.floor(index / 14))
+      });
+  });
+
+  const goals = { workouts: 5, english: 5, college: 180, cnh: 90 };
   return {
     records,
-    settings: [{ key: 'goals', value: { workouts: 5, english: 5, college: 180, cnh: 90 } }]
+    settings: [
+      { key: 'goals', value: goals },
+      {
+        key: 'areas',
+        value: [
+          { id: 'workouts', name: 'Treinos', icon: 'dumbbell', measure: 'days', goal: 5 },
+          { id: 'english', name: 'Inglês', icon: 'book', measure: 'days', goal: 5 },
+          { id: 'college', name: 'Faculdade', icon: 'cards', measure: 'minutes', goal: 180 },
+          { id: 'cnh', name: 'CNH', icon: 'car', measure: 'minutes', goal: 90 },
+          { id: 'leitura', name: 'Leitura', icon: 'leaf', measure: 'minutes', goal: 120 }
+        ]
+      },
+      { key: 'cnhPlan', value: { examDate: addDays(now, 24) } }
+    ]
   };
 }

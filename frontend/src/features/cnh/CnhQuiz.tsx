@@ -14,6 +14,7 @@ import {
   type Question,
   type QuizMode
 } from './questions';
+import { CnhPlanPanel } from './CnhPlanPanel';
 
 const CREDITS_URL =
   'https://github.com/jotav06/minha-agenda/blob/main/frontend/public/assets/placas/CREDITOS.md';
@@ -96,6 +97,15 @@ export function CnhQuiz() {
     q => missed.has(q.id) && (category === 'all' || q.category === category)
   ).length;
 
+  function startPlan(focus: string, size: number) {
+    if (!bank) return;
+    setSession({
+      questions: buildQuiz(bank, { category: focus, mode: 'all', size, missed }),
+      category: focus,
+      exam: false
+    });
+  }
+
   function start(preset: Preset) {
     if (!bank) return;
     setSession({
@@ -119,6 +129,12 @@ export function CnhQuiz() {
 
       {bank && (
         <>
+          <CnhPlanPanel
+            records={records}
+            categories={categories}
+            stats={stats}
+            onStart={startPlan}
+          />
           <h4 className="subheading">Assunto</h4>
           <Chips
             label="Assunto"

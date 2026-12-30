@@ -5,9 +5,11 @@ import { hrefFor, iconFor, labelFor, type RouteId } from '../../app/routes';
 import { CollegeTasks } from '../tools/CollegeTasks';
 import { Physical } from '../tools/Physical';
 import { ThemeCard } from '../tools/ThemeCard';
+import { ReminderCard } from '../reminders/ReminderCard';
 import { Pomodoro, RestTimer } from '../tools/Timers';
 
 const TOOLS: [string, string, IconName, ComponentType][] = [
+  ['Lembretes', 'Avisos antes da rotina e da sequência', 'bell', ReminderCard],
   ['Foco (Pomodoro)', 'Blocos de estudo com pausa', 'clock', Pomodoro],
   ['Descanso entre séries', 'Cronômetro rápido', 'dumbbell', RestTimer],
   ['Prazos da faculdade', 'Entregas e provas', 'calendar', CollegeTasks],
@@ -17,7 +19,7 @@ const TOOLS: [string, string, IconName, ComponentType][] = [
 
 const LINKS: [RouteId, string][] = [
   ['treinos', 'Seu plano da semana e o histórico de séries'],
-  ['estudos', 'Sessões de inglês, CNH e faculdade'],
+  ['estudos', 'Histórico de estudos e das suas áreas'],
   ['dados', 'Backup, sincronização e conta']
 ];
 

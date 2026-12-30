@@ -1,5 +1,7 @@
 import { useSetting } from '../../db/repository';
-import type { RoutineItem, WeeklyRoutine } from '../../db/types';
+import type { RoutineItem, TaskRecord, WeeklyRoutine } from '../../db/types';
+import { today } from '../../lib/dates';
+import { durationOf } from '../home/nextStep';
 
 export type { RoutineItem, WeeklyRoutine };
 
@@ -36,8 +38,13 @@ const isText = (value: unknown, min: number, max: number): value is string =>
 
 const isItem = (value: unknown): value is RoutineItem => {
   if (typeof value !== 'object' || value === null) return false;
-  const { id, time, label } = value as Record<string, unknown>;
-  return isText(id, 1, 80) && isText(time, 0, 40) && isText(label, 1, 120);
+  const { id, time, label, areaId } = value as Record<string, unknown>;
+  return (
+    isText(id, 1, 80) &&
+    isText(time, 0, 40) &&
+    isText(label, 1, 120) &&
+    (areaId === undefined || isText(areaId, 1, 80))
+  );
 };
 
 /**
@@ -49,7 +56,9 @@ export function parseRoutine(value: unknown): WeeklyRoutine | undefined {
   const days = value as unknown[];
   if (!days.every(day => Array.isArray(day) && (day as unknown[]).every(isItem))) return undefined;
   return days.map(day =>
-    (day as RoutineItem[]).map(({ id, time, label }) => ({ id, time, label }))
+    (day as RoutineItem[]).map(({ id, time, label, areaId }) =>
+      areaId === undefined ? { id, time, label } : { id, time, label, areaId }
+    )
   );
 }
 
@@ -68,10 +77,42 @@ export function taskKey(week: string, day: number, itemId: string): string {
   return `${week}:${String(day)}:${itemId}`;
 }
 
+/** Registro que marca a atividade como feita (ou pulada) nesta semana. */
+export function taskRecord(
+  week: string,
+  day: number,
+  item: RoutineItem,
+  skipped = false
+): TaskRecord {
+  const record: TaskRecord = {
+    id: taskKey(week, day, item.id),
+    type: 'task',
+    date: today(),
+    day,
+    time: item.time,
+    label: item.label
+  };
+  if (skipped) record.skipped = true;
+  if (item.areaId) {
+    record.areaId = item.areaId;
+    const minutes = durationOf(item.time);
+    if (minutes !== undefined) record.minutes = minutes;
+  }
+  return record;
+}
+
+/** Semana sem nenhuma atividade (quem pula o primeiro acesso começa do zero). */
+export const EMPTY_ROUTINE: WeeklyRoutine = Array.from({ length: 7 }, () => []);
+
 /** Remove linhas sem atividade e espaços nas pontas. */
 export function cleanDay(items: RoutineItem[]): RoutineItem[] {
   return items
-    .map(i => ({ ...i, time: i.time.trim(), label: i.label.trim() }))
+    .map(({ areaId, ...i }) => ({
+      ...i,
+      time: i.time.trim(),
+      label: i.label.trim(),
+      ...(areaId ? { areaId } : {})
+    }))
     .filter(i => i.label !== '');
 }
 

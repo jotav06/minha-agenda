@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { Icon, type IconName } from '../../components/Icon';
 import { Button, Field } from '../../components/ui';
 import { newId, saveRecord } from '../../db/repository';
-import type { EventCategory, StudyArea } from '../../db/types';
+import type { EventCategory } from '../../db/types';
+import { STUDY_AREA, useAreas } from '../../lib/areas';
 import { readForm } from '../../lib/forms';
 import { today } from '../../lib/dates';
 import { planFor } from '../workouts/plans';
@@ -11,17 +12,16 @@ export type QuickKind = 'workout' | 'study' | 'event' | 'weight';
 
 const TABS: { id: QuickKind; label: string; icon: IconName }[] = [
   { id: 'workout', label: 'Treino', icon: 'dumbbell' },
-  { id: 'study', label: 'Estudo', icon: 'book' },
+  { id: 'study', label: 'Atividade', icon: 'target' },
   { id: 'event', label: 'Compromisso', icon: 'pin' },
   { id: 'weight', label: 'Peso', icon: 'scale' }
 ];
 
-const AREAS: StudyArea[] = ['Inglês', 'CNH', 'Faculdade'];
 const CATEGORIES: EventCategory[] = ['Pessoal', 'Faculdade', 'Trabalho', 'Outro'];
 
 const DONE: Record<QuickKind, string> = {
   workout: 'Treino anotado. Mandou bem!',
-  study: 'Estudo anotado. Cada minuto conta!',
+  study: 'Anotado. Cada minuto conta!',
   event: 'Compromisso na agenda.',
   weight: 'Peso anotado.'
 };
@@ -34,7 +34,14 @@ export function QuickSheet({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
-  const [kind, setKind] = useState<QuickKind>('workout');
+  const { areas } = useAreas();
+  const timeAreas = areas.filter(a => a.id !== 'workouts');
+  const tabs = TABS.filter(
+    t =>
+      (t.id !== 'workout' || areas.some(a => a.id === 'workouts')) &&
+      (t.id !== 'study' || timeAreas.length > 0)
+  );
+  const [kind, setKind] = useState<QuickKind>(() => tabs[0]?.id ?? 'event');
   const sheet = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -67,16 +74,30 @@ export function QuickSheet({
         reps: data.text('reps')
       });
     } else if (kind === 'study') {
-      await saveRecord({
-        id: newId(),
-        type: 'study',
-        date,
-        area: data.text('area') as StudyArea,
-        topic: data.text('topic'),
-        minutes: data.number('minutes'),
-        questions: 0,
-        correct: 0
-      });
+      const areaId = data.text('area');
+      const study = STUDY_AREA[areaId];
+      const note = data.text('topic');
+      const minutes = data.number('minutes');
+      if (study)
+        await saveRecord({
+          id: newId(),
+          type: 'study',
+          date,
+          area: study,
+          topic: note || study,
+          minutes,
+          questions: 0,
+          correct: 0
+        });
+      else
+        await saveRecord({
+          id: newId(),
+          type: 'log',
+          date,
+          areaId,
+          minutes,
+          ...(note ? { note } : {})
+        });
     } else if (kind === 'event') {
       await saveRecord({
         id: newId(),
@@ -116,8 +137,13 @@ export function QuickSheet({
             <Icon name="close" />
           </button>
         </header>
-        <div className="sheet-tabs" role="tablist" aria-label="Tipo de registro">
-          {TABS.map(tab => (
+        <div
+          className="sheet-tabs"
+          role="tablist"
+          aria-label="Tipo de registro"
+          style={{ gridTemplateColumns: `repeat(${String(tabs.length)}, 1fr)` }}
+        >
+          {tabs.map(tab => (
             <button
               key={tab.id}
               type="button"
@@ -161,8 +187,10 @@ export function QuickSheet({
               <div className="form-row">
                 <Field label="Área">
                   <select name="area">
-                    {AREAS.map(a => (
-                      <option key={a}>{a}</option>
+                    {timeAreas.map(a => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
                     ))}
                   </select>
                 </Field>
@@ -177,8 +205,8 @@ export function QuickSheet({
                   />
                 </Field>
               </div>
-              <Field label="O que você estudou?">
-                <input name="topic" required maxLength={200} placeholder="Ex.: present perfect" />
+              <Field label="O que você fez? (opcional)">
+                <input name="topic" maxLength={200} placeholder="Ex.: capítulo 3" />
               </Field>
             </>
           )}

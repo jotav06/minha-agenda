@@ -1,9 +1,9 @@
 import { deleteRecord, saveRecord } from '../../db/repository';
-import type { AgendaRecord } from '../../db/types';
-import { today, weekStart } from '../../lib/dates';
-import { taskKey, type RoutineItem } from './routine';
+import type { AgendaRecord, TaskRecord } from '../../db/types';
+import { weekStart } from '../../lib/dates';
+import { taskKey, taskRecord, type RoutineItem } from './routine';
 
-/** Atividades da rotina de um dia, marcadas por semana. */
+/** Atividades da rotina de um dia, marcadas por semana. Puladas aparecem como tal. */
 export function RoutineChecklist({
   day,
   items,
@@ -14,29 +14,33 @@ export function RoutineChecklist({
   records: AgendaRecord[];
 }) {
   const week = weekStart();
-  const done = new Set(records.filter(r => r.type === 'task').map(r => r.id));
+  const marks = new Map(
+    records.filter((r): r is TaskRecord => r.type === 'task').map(r => [r.id, r])
+  );
 
   if (items.length === 0) return <p className="muted">Nada na rotina deste dia.</p>;
 
   return (
     <div>
-      {items.map(({ id: itemId, time, label }) => {
-        const id = taskKey(week, day, itemId);
-        const checked = done.has(id);
+      {items.map(item => {
+        const id = taskKey(week, day, item.id);
+        const mark = marks.get(id);
+        const checked = mark !== undefined && !mark.skipped;
+        const skipped = mark?.skipped === true;
         return (
-          <label key={id} className={`check${checked ? ' done' : ''}`}>
+          <label key={id} className={`check${checked ? ' done' : ''}${skipped ? ' skipped' : ''}`}>
             <input
               type="checkbox"
               checked={checked}
               onChange={e => {
-                if (e.target.checked)
-                  void saveRecord({ id, type: 'task', date: today(), day, time, label });
+                if (e.target.checked) void saveRecord(taskRecord(week, day, item));
                 else void deleteRecord(id);
               }}
             />
             <span>
-              {time && <strong>{time} — </strong>}
-              {label}
+              {item.time && <strong>{item.time} — </strong>}
+              {item.label}
+              {skipped && <small className="skipped-tag"> · pulada</small>}
             </span>
           </label>
         );

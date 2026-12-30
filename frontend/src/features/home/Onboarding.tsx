@@ -2,31 +2,49 @@ import { useState } from 'react';
 import { Icon, type IconName } from '../../components/Icon';
 import { Button } from '../../components/ui';
 import { saveSetting } from '../../db/repository';
-import type { Goals } from '../../db/types';
+import type { Area } from '../../db/types';
 import { today, WEEKDAYS } from '../../lib/dates';
-import { DEFAULT_GOALS } from '../../lib/stats';
-import { hrefFor } from '../../app/routes';
-import { GoalSteppers } from '../progress/GoalSteppers';
-import { DEFAULT_ROUTINE } from '../schedule/routine';
+import { iconOf } from '../../lib/areas';
+import { AreasEditor } from '../areas/AreasEditor';
+import { buildRoutine, sessionMinutes, suggestPlan, type AreaPlan } from '../areas/routineBuilder';
+import { EMPTY_ROUTINE } from '../schedule/routine';
 
 const HIGHLIGHTS: [IconName, string][] = [
-  ['target', 'Um próximo passo claro, na hora certa'],
-  ['plus', 'Anote treino, estudo ou peso em segundos'],
-  ['car', 'Simulados com o banco oficial da CNH'],
+  ['target', 'Você escolhe o que acompanhar: treino, leitura, violão…'],
+  ['calendar', 'Sua semana vira um próximo passo claro, na hora certa'],
+  ['bell', 'Lembretes e metas no seu ritmo'],
   ['cloudOff', 'Funciona offline; seus dados ficam com você']
 ];
 
-/** Primeiro acesso: apresenta o app, define metas e escolhe a rotina. */
+const LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+/** Primeiro acesso: escolhe as áreas, as metas e monta a semana a partir delas. */
 export function Onboarding() {
   const [step, setStep] = useState(0);
-  const [goals, setGoals] = useState<Goals>(DEFAULT_GOALS);
+  const [areas, setAreas] = useState<Area[]>([]);
+  const [plans, setPlans] = useState<Record<string, AreaPlan>>({});
 
-  const finish = async (goTo?: 'agenda') => {
-    await saveSetting('goals', goals);
-    await saveSetting('onboarding', { done: true, date: today() });
-    if (goTo) location.hash = hrefFor(goTo);
+  const planOf = (area: Area): AreaPlan => {
+    const saved = plans[area.id];
+    return saved ? { ...saved, area } : suggestPlan(area);
   };
-  const skip = () => void saveSetting('onboarding', { done: true, date: today() });
+  const updatePlan = (area: Area, change: Partial<AreaPlan>) => {
+    const next = { ...planOf(area), ...change };
+    if (change.days) next.minutes = sessionMinutes(area, change.days.length);
+    setPlans({ ...plans, [area.id]: next });
+  };
+
+  const done = () => saveSetting('onboarding', { done: true, date: today() });
+  async function finish() {
+    await saveSetting('areas', areas);
+    await saveSetting('routine', buildRoutine(areas.map(planOf)));
+    await done();
+  }
+  async function skip() {
+    await saveSetting('areas', []);
+    await saveSetting('routine', EMPTY_ROUTINE);
+    await done();
+  }
 
   return (
     <section className="onboarding card" aria-labelledby="onboarding-title">
@@ -38,8 +56,8 @@ export function Onboarding() {
 
       {step === 0 && (
         <>
-          <h2 id="onboarding-title">Oi! Bora organizar sua semana?</h2>
-          <p className="muted">Leva menos de um minuto. Você pode mudar tudo depois.</p>
+          <h2 id="onboarding-title">Oi! Bora montar a sua semana?</h2>
+          <p className="muted">Leva um minuto. Você pode mudar tudo depois.</p>
           <ul className="onboarding-list">
             {HIGHLIGHTS.map(([icon, text]) => (
               <li key={text}>
@@ -55,46 +73,87 @@ export function Onboarding() {
 
       {step === 1 && (
         <>
-          <h2 id="onboarding-title">Quais são suas metas?</h2>
-          <p className="muted">Comece leve: dá pra subir quando virar hábito.</p>
-          <GoalSteppers goals={goals} onChange={setGoals} />
+          <h2 id="onboarding-title">O que você quer acompanhar?</h2>
+          <p className="muted">
+            Toque nas sugestões ou crie as suas. Comece leve: dá pra subir a meta quando virar
+            hábito.
+          </p>
+          <AreasEditor areas={areas} onChange={setAreas} />
         </>
       )}
 
       {step === 2 && (
         <>
-          <h2 id="onboarding-title">E a sua rotina?</h2>
+          <h2 id="onboarding-title">Quando cada coisa entra na semana?</h2>
           <p className="muted">
-            Ela gera o seu próximo passo do dia. Use o modelo abaixo ou monte a sua na Agenda.
+            Escolha os dias e, se quiser, um horário. Isso vira o seu próximo passo do dia e os
+            lembretes.
           </p>
-          <ul className="routine-preview">
-            {[1, 2, 6].map(day => (
-              <li key={day}>
-                <strong>{WEEKDAYS[day]}</strong>
-                <span>{(DEFAULT_ROUTINE[day] ?? []).map(i => i.label).join(' · ')}</span>
-              </li>
-            ))}
+          <ul className="plan-list">
+            {areas.map(area => {
+              const plan = planOf(area);
+              return (
+                <li key={area.id} className="plan-row">
+                  <div className="plan-head">
+                    <span className="quick-icon">
+                      <Icon name={iconOf(area)} />
+                    </span>
+                    <strong>{area.name}</strong>
+                    <span className="muted">
+                      {plan.days.length === 0
+                        ? 'sem dia fixo'
+                        : `${String(plan.minutes)} min por vez`}
+                    </span>
+                  </div>
+                  <div className="day-toggles" role="group" aria-label={`Dias de ${area.name}`}>
+                    {LETTERS.map((letter, day) => {
+                      const on = plan.days.includes(day);
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          className="week-day"
+                          aria-pressed={on}
+                          aria-label={`${area.name} ${WEEKDAYS[day] ?? ''}`}
+                          onClick={() =>
+                            updatePlan(area, {
+                              days: on ? plan.days.filter(d => d !== day) : [...plan.days, day]
+                            })
+                          }
+                        >
+                          {letter}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <label className="plan-time">
+                    <span>Horário</span>
+                    <input
+                      type="time"
+                      aria-label={`Horário de ${area.name}`}
+                      value={plan.time}
+                      onChange={e => updatePlan(area, { time: e.target.value })}
+                    />
+                  </label>
+                </li>
+              );
+            })}
           </ul>
         </>
       )}
 
       <div className="onboarding-actions">
+        <Button variant="ghost" onClick={() => (step === 0 ? void skip() : setStep(step - 1))}>
+          {step === 0 ? 'Pular' : 'Voltar'}
+        </Button>
         {step < 2 ? (
-          <>
-            <Button variant="ghost" onClick={step === 0 ? skip : () => setStep(step - 1)}>
-              {step === 0 ? 'Pular' : 'Voltar'}
-            </Button>
-            <Button onClick={() => setStep(step + 1)}>
-              {step === 0 ? 'Bora!' : 'Continuar'} <Icon name="chevron" size={18} />
-            </Button>
-          </>
+          <Button disabled={step === 1 && areas.length === 0} onClick={() => setStep(step + 1)}>
+            {step === 0 ? 'Bora!' : 'Continuar'} <Icon name="chevron" size={18} />
+          </Button>
         ) : (
-          <>
-            <Button variant="secondary" onClick={() => void finish('agenda')}>
-              Montar a minha
-            </Button>
-            <Button onClick={() => void finish()}>Usar o modelo</Button>
-          </>
+          <Button onClick={() => void finish()}>
+            <Icon name="check" size={18} /> Criar minha semana
+          </Button>
         )}
       </div>
     </section>

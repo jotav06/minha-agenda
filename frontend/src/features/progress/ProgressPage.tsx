@@ -2,26 +2,17 @@ import { BarChart } from '../../components/BarChart';
 import { Icon } from '../../components/Icon';
 import { Ring } from '../../components/Ring';
 import { Card, PageHeader } from '../../components/ui';
-import { saveSetting, useAllRecords, useSetting } from '../../db/repository';
-import type { Goals } from '../../db/types';
+import { saveSetting, useAllRecords } from '../../db/repository';
 import { addDays, formatDate, today, weekStart } from '../../lib/dates';
-import { DEFAULT_GOALS, lastSevenDays, percent, weeklyCounts } from '../../lib/stats';
+import { lastSevenDays, percent } from '../../lib/stats';
 import { activityCounts, heatmapWeeks, streak } from '../../lib/streak';
-import { GoalSteppers } from './GoalSteppers';
-
-const RINGS: { key: keyof Goals; label: string; unit: string }[] = [
-  { key: 'workouts', label: 'Treinos', unit: 'dias' },
-  { key: 'english', label: 'Inglês', unit: 'dias' },
-  { key: 'college', label: 'Faculdade', unit: 'min' },
-  { key: 'cnh', label: 'CNH', unit: 'min' }
-];
+import { AreasEditor } from '../areas/AreasEditor';
+import { areaProgress, unitOf, useAreas } from '../../lib/areas';
 
 export function ProgressPage() {
   const records = useAllRecords() ?? [];
-  const goals = { ...DEFAULT_GOALS, ...useSetting('goals') };
+  const { areas } = useAreas();
   const week = weekStart();
-  const counts = weeklyCounts(records, week);
-  const last = weeklyCounts(records, addDays(week, -7));
   const days = lastSevenDays(records);
   const s = streak(records);
 
@@ -48,29 +39,34 @@ export function ProgressPage() {
       </section>
 
       <Card title="Metas da semana">
-        <div className="rings">
-          {RINGS.map(({ key, label, unit }) => {
-            const value = counts[key];
-            const delta = value - last[key];
-            return (
-              <div className="ring-item" key={key}>
-                <Ring
-                  value={percent(value, goals[key])}
-                  label={`${label}: ${String(value)} de ${String(goals[key])} ${unit}`}
-                />
-                <strong>{label}</strong>
-                <span className="muted">
-                  {value}/{goals[key]} {unit}
-                </span>
-                <span className={`delta${delta > 0 ? ' up' : delta < 0 ? ' down' : ''}`}>
-                  {delta === 0
-                    ? 'igual à semana passada'
-                    : `${delta > 0 ? '+' : ''}${String(delta)} vs semana passada`}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+        {areas.length === 0 ? (
+          <p className="muted">Escolha suas áreas logo abaixo e as metas aparecem aqui.</p>
+        ) : (
+          <div className="rings">
+            {areas.map(area => {
+              const value = areaProgress(area, records, week);
+              const delta = value - areaProgress(area, records, addDays(week, -7));
+              const unit = unitOf(area);
+              return (
+                <div className="ring-item" key={area.id}>
+                  <Ring
+                    value={percent(value, area.goal)}
+                    label={`${area.name}: ${String(value)} de ${String(area.goal)} ${unit}`}
+                  />
+                  <strong>{area.name}</strong>
+                  <span className="muted">
+                    {value}/{area.goal} {unit}
+                  </span>
+                  <span className={`delta${delta > 0 ? ' up' : delta < 0 ? ' down' : ''}`}>
+                    {delta === 0
+                      ? 'igual à semana passada'
+                      : `${delta > 0 ? '+' : ''}${String(delta)} vs semana passada`}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </Card>
 
       <Card title="Últimos 7 dias">
@@ -81,7 +77,7 @@ export function ProgressPage() {
             data={days.map(d => ({ date: d.date, value: d.workouts }))}
           />
           <BarChart
-            title="Minutos estudados"
+            title="Minutos dedicados"
             unit="min"
             data={days.map(d => ({ date: d.date, value: d.minutes }))}
           />
@@ -92,9 +88,9 @@ export function ProgressPage() {
         <Card title="Sua consistência">
           <Heatmap counts={activityCounts(records)} />
         </Card>
-        <Card title="Suas metas">
+        <Card title="Suas áreas e metas">
           <p className="muted">Ajuste quando quiser; salva na hora.</p>
-          <GoalSteppers goals={goals} onChange={next => void saveSetting('goals', next)} />
+          <AreasEditor areas={areas} onChange={next => void saveSetting('areas', next)} />
         </Card>
       </div>
     </div>

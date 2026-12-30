@@ -91,7 +91,20 @@ const PATHS = {
     <path d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.3 2.4-5 3.4-8.4.4 1.6 1.3 2.6 2.4 3.2C12.4 7.4 13.8 5 13.5 3c3 2.4 4.5 6.4 4.5 10.4C18 18.6 15.6 21 12 21z" />
   ),
   play: <path d="M8 5.5v13l10.5-6.5z" />,
-  skip: <path d="M6 5.5v13l9-6.5zM18 5.5v13" />
+  skip: <path d="M6 5.5v13l9-6.5zM18 5.5v13" />,
+  heart: (
+    <path d="M12 19.5s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 6.9a4.3 4.3 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10z" />
+  ),
+  music: (
+    <>
+      <path d="M9 17.5V5.5l10-2v12" />
+      <circle cx="6.5" cy="17.5" r="2.5" />
+      <circle cx="16.5" cy="15.5" r="2.5" />
+    </>
+  ),
+  code: <path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15" />,
+  leaf: <path d="M5 19c0-8 5-13.5 14.5-14-.5 9.5-6 14.5-14 14.5zM5 19l7-7" />,
+  bell: <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

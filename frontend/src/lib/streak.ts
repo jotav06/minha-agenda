@@ -1,13 +1,16 @@
 import type { AgendaRecord, ISODate } from '../db/types';
 import { addDays, parseISODate, today } from './dates';
 
-/** Dias com alguma atividade: treino, estudo, rotina marcada ou medida. */
+/** Conta para a sequência: treino, estudo, atividade de uma área, rotina feita ou medida. */
+export function isActivity(r: AgendaRecord): r is Extract<AgendaRecord, { date: ISODate }> {
+  if (r.type === 'task') return !r.skipped;
+  return r.type === 'workout' || r.type === 'study' || r.type === 'physical' || r.type === 'log';
+}
+
+/** Dias com alguma atividade. */
 export function activeDays(records: AgendaRecord[]): Set<ISODate> {
   const days = new Set<ISODate>();
-  for (const r of records) {
-    if (r.type === 'workout' || r.type === 'study' || r.type === 'task' || r.type === 'physical')
-      days.add(r.date);
-  }
+  for (const r of records) if (isActivity(r)) days.add(r.date);
   return days;
 }
 
@@ -38,10 +41,7 @@ export function streak(records: AgendaRecord[], end: ISODate = today()): Streak 
 /** Quantidade de atividades por dia, para o mapa de consistência. */
 export function activityCounts(records: AgendaRecord[]): Map<ISODate, number> {
   const counts = new Map<ISODate, number>();
-  for (const r of records) {
-    if (r.type === 'workout' || r.type === 'study' || r.type === 'task' || r.type === 'physical')
-      counts.set(r.date, (counts.get(r.date) ?? 0) + 1);
-  }
+  for (const r of records) if (isActivity(r)) counts.set(r.date, (counts.get(r.date) ?? 0) + 1);
   return counts;
 }
 

@@ -1,46 +1,49 @@
-import type { Goals } from '../../db/types';
+import type { Area } from '../../db/types';
+import { goalStep, MEASURE_LABEL } from '../../lib/areas';
 
-const GOAL_FIELDS: { key: keyof Goals; label: string; unit: string; step: number; max: number }[] =
-  [
-    { key: 'workouts', label: 'Treinos', unit: 'dias por semana', step: 1, max: 7 },
-    { key: 'english', label: 'Inglês', unit: 'dias por semana', step: 1, max: 7 },
-    { key: 'college', label: 'Faculdade', unit: 'min por semana', step: 30, max: 2400 },
-    { key: 'cnh', label: 'CNH', unit: 'min por semana', step: 30, max: 2400 }
-  ];
-
-/** Metas com botões − e +: no primeiro acesso e no Progresso. */
+/** Metas com botões − e +: no primeiro acesso, nas áreas e no Progresso. */
 export function GoalSteppers({
-  goals,
+  areas,
   onChange
 }: {
-  goals: Goals;
-  onChange: (goals: Goals) => void;
+  areas: Area[];
+  onChange: (areas: Area[]) => void;
 }) {
+  if (areas.length === 0) return <p className="muted">Nenhuma área escolhida ainda.</p>;
   return (
     <div className="goal-steppers">
-      {GOAL_FIELDS.map(({ key, label, unit, step, max }) => {
-        const set = (delta: number) =>
-          onChange({ ...goals, [key]: Math.min(max, Math.max(0, goals[key] + delta)) });
-        return (
-          <div className="goal-stepper" key={key}>
-            <div>
-              <strong>{label}</strong>
-              <small>{unit}</small>
-            </div>
-            <div className="stepper">
-              <button type="button" aria-label={`Menos ${label}`} onClick={() => set(-step)}>
-                −
-              </button>
-              <output aria-live="polite" aria-label={`${label} ${unit}`}>
-                {goals[key]}
-              </output>
-              <button type="button" aria-label={`Mais ${label}`} onClick={() => set(step)}>
-                +
-              </button>
-            </div>
-          </div>
-        );
-      })}
+      {areas.map(area => (
+        <GoalStepper
+          key={area.id}
+          area={area}
+          onChange={goal => onChange(areas.map(a => (a.id === area.id ? { ...a, goal } : a)))}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function GoalStepper({ area, onChange }: { area: Area; onChange: (goal: number) => void }) {
+  const { step, max } = goalStep(area.measure);
+  const unit = MEASURE_LABEL[area.measure];
+  const set = (delta: number) => onChange(Math.min(max, Math.max(0, area.goal + delta)));
+  return (
+    <div className="goal-stepper">
+      <div>
+        <strong>{area.name}</strong>
+        <small>{unit}</small>
+      </div>
+      <div className="stepper">
+        <button type="button" aria-label={`Menos ${area.name}`} onClick={() => set(-step)}>
+          −
+        </button>
+        <output aria-live="polite" aria-label={`${area.name} ${unit}`}>
+          {area.goal}
+        </output>
+        <button type="button" aria-label={`Mais ${area.name}`} onClick={() => set(step)}>
+          +
+        </button>
+      </div>
     </div>
   );
 }

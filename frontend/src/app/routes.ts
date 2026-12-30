@@ -9,7 +9,7 @@ export const ROUTES = [
   { id: 'mais', label: 'Mais', icon: 'grid' },
   // Telas abertas a partir do "Mais":
   { id: 'treinos', label: 'Treinos', icon: 'dumbbell' },
-  { id: 'estudos', label: 'Diário de estudos', icon: 'book' },
+  { id: 'estudos', label: 'Diário', icon: 'book' },
   { id: 'dados', label: 'Seus dados', icon: 'database' }
 ] as const satisfies readonly { id: string; label: string; icon: IconName }[];
 

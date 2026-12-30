@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { RoutineItem } from '../../db/types';
-import { DEFAULT_GOALS, type WeeklyCounts } from '../../lib/stats';
-import { formatMinutes, nextStep, parseTimeRange, weeklyNudge } from './nextStep';
+import type { Area, RoutineItem } from '../../db/types';
+import { legacyAreas } from '../../lib/areas';
+import { durationOf, formatMinutes, nextStep, parseTimeRange, weeklyNudge } from './nextStep';
 
 const item = (id: string, time: string): RoutineItem => ({ id, time, label: id });
 const day = [
@@ -71,31 +71,69 @@ describe('nextStep', () => {
 });
 
 describe('weeklyNudge', () => {
-  const counts = (patch: Partial<WeeklyCounts>): WeeklyCounts => ({
-    workouts: 0,
-    english: 0,
-    college: 0,
-    cnh: 0,
-    tasks: 0,
-    ...patch
-  });
+  const areas = legacyAreas();
+  const progressWith = (done: Partial<Record<string, number>>) =>
+    areas.map(area => ({ area, done: done[area.id] ?? 0 }));
 
-  it('semana zerada convida a começar', () => {
-    expect(weeklyNudge(counts({}), DEFAULT_GOALS)).toMatch(/Bora começar/);
+  it('incentiva a começar quando a semana está zerada', () => {
+    expect(weeklyNudge(progressWith({}))).toMatch(/Bora começar/);
   });
 
   it('aponta a meta mais perto de ser batida', () => {
-    expect(weeklyNudge(counts({ workouts: 3, english: 1 }), DEFAULT_GOALS)).toBe(
+    expect(weeklyNudge(progressWith({ workouts: 3, english: 1 }))).toBe(
       'Faltam 2 treinos pra bater a meta da semana.'
     );
-    expect(weeklyNudge(counts({ workouts: 4 }), DEFAULT_GOALS)).toBe(
+    expect(weeklyNudge(progressWith({ workouts: 4 }))).toBe(
       'Falta 1 treino pra bater a meta da semana.'
     );
   });
 
-  it('comemora quando tudo foi batido', () => {
+  it('fala das áreas criadas pela pessoa', () => {
+    const leitura: Area = {
+      id: 'leitura',
+      name: 'Leitura',
+      icon: 'book',
+      measure: 'minutes',
+      goal: 60
+    };
+    const violao: Area = { id: 'violao', name: 'Violão', icon: 'music', measure: 'days', goal: 3 };
     expect(
-      weeklyNudge(counts({ workouts: 5, english: 5, college: 180, cnh: 120 }), DEFAULT_GOALS)
-    ).toMatch(/batidas/);
+      weeklyNudge([
+        { area: leitura, done: 40 },
+        { area: violao, done: 1 }
+      ])
+    ).toBe('Faltam 20 min de Leitura pra meta da semana.');
+    expect(weeklyNudge([{ area: violao, done: 2 }])).toBe(
+      'Falta 1 dia de Violão pra fechar a semana.'
+    );
+  });
+
+  it('comemora quando todas as metas foram batidas', () => {
+    expect(weeklyNudge(progressWith({ workouts: 5, english: 5, college: 180, cnh: 120 }))).toMatch(
+      /batidas/
+    );
+  });
+
+  it('sem áreas, convida a escolher', () => {
+    expect(weeklyNudge([])).toMatch(/Escolha/);
+  });
+});
+
+describe('Mais tarde', () => {
+  const none = () => false;
+
+  it('adia a atividade para o novo horário', () => {
+    const snoozed = (i: RoutineItem) => (i.id === 'treino' ? at('07:40') : undefined);
+    expect(nextStep(day, none, at('07:10'), snoozed)).toMatchObject({
+      status: 'next',
+      item: { id: 'treino' },
+      start: at('07:40')
+    });
+  });
+
+  it('calcula a duração do horário', () => {
+    expect(durationOf('07:00–07:30')).toBe(30);
+    expect(durationOf('19:00')).toBeUndefined();
+    expect(durationOf('Tarde')).toBeUndefined();
   });
 });

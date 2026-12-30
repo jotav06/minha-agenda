@@ -31,7 +31,8 @@ export function weeklyCounts(records: AgendaRecord[], week: ISODate): WeeklyCoun
     english: new Set(studies.filter(r => r.area === 'Inglês').map(r => r.date)).size,
     college: minutes(studies.filter(r => r.area === 'Faculdade')),
     cnh: minutes(studies.filter(r => r.area === 'CNH')),
-    tasks: records.filter(r => r.type === 'task' && r.id.startsWith(week + ':')).length
+    tasks: records.filter(r => r.type === 'task' && !r.skipped && r.id.startsWith(week + ':'))
+      .length
   };
 }
 
@@ -45,7 +46,12 @@ export function lastSevenDays(records: AgendaRecord[], end: ISODate = today()): 
   return lastDays(7, end).map(date => ({
     date,
     workouts: records.filter(r => r.type === 'workout' && r.date === date).length,
-    minutes: minutes(records.filter((r): r is StudyRecord => r.type === 'study' && r.date === date))
+    minutes:
+      minutes(records.filter((r): r is StudyRecord => r.type === 'study' && r.date === date)) +
+      records.reduce(
+        (sum, r) => (r.type === 'log' && r.date === date ? sum + toNumber(r.minutes) : sum),
+        0
+      )
   }));
 }
 

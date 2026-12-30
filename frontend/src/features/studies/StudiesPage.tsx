@@ -11,22 +11,67 @@ import {
   Status
 } from '../../components/ui';
 import { newId, saveRecord, useRecords } from '../../db/repository';
+import { STUDY_AREA, useAreas } from '../../lib/areas';
+import type { AgendaRecord } from '../../db/types';
 import { readForm } from '../../lib/forms';
 import type { StudyArea } from '../../db/types';
 import { formatDate, today } from '../../lib/dates';
 
-const AREAS: StudyArea[] = ['Inglês', 'CNH', 'Faculdade'];
+const STUDY_AREAS: StudyArea[] = ['Inglês', 'CNH', 'Faculdade'];
 const LINKS = [
   ['Duolingo', 'https://www.duolingo.com/'],
   ['British Council', 'https://learnenglish.britishcouncil.org/'],
   ['BBC Learning English', 'https://www.bbc.co.uk/learningenglish']
 ] as const;
 
+interface Entry {
+  record: AgendaRecord;
+  date: string;
+  /** Nome da área de estudo antiga ou id da área própria. */
+  key: string;
+  area: string;
+  title: string;
+  detail: string;
+  notes?: string;
+}
+
+/** Sessões de estudo e tempo nas áreas criadas pela pessoa, num só histórico. */
+function useEntries(): Entry[] {
+  const studies = useRecords('study') ?? [];
+  const logs = useRecords('log') ?? [];
+  const { areas } = useAreas();
+  const nameOf = (id: string) => areas.find(a => a.id === id)?.name ?? 'Área removida';
+  return [
+    ...studies.map(r => ({
+      record: r,
+      date: r.date,
+      key: r.area,
+      area: r.area,
+      title: r.topic,
+      detail: `${String(r.minutes)} min${r.area === 'CNH' && r.questions ? ` · ${String(r.correct)}/${String(r.questions)} acertos` : ''}`,
+      notes: r.notes
+    })),
+    ...logs.map(r => ({
+      record: r,
+      date: r.date,
+      key: r.areaId,
+      area: nameOf(r.areaId),
+      title: r.note ?? '',
+      detail: `${String(r.minutes)} min`
+    }))
+  ].sort((a, b) => b.date.localeCompare(a.date));
+}
+
 export function StudiesPage() {
-  const history = (useRecords('study') ?? []).sort((a, b) => b.date.localeCompare(a.date));
+  const entries = useEntries();
+  const { areas } = useAreas();
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState<StudyArea | 'Todas'>('Todas');
-  const shown = history.filter(r => filter === 'Todas' || r.area === filter).slice(0, 30);
+  const [filter, setFilter] = useState('Todas');
+  const shown = entries.filter(e => filter === 'Todas' || e.key === filter).slice(0, 30);
+  const filters = [
+    ['Todas', 'Todas'] as const,
+    ...areas.filter(a => a.id !== 'workouts').map(a => [STUDY_AREA[a.id] ?? a.id, a.name] as const)
+  ];
 
   async function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -57,37 +102,28 @@ export function StudiesPage() {
   return (
     <div className="page">
       <PageHeader
-        title="Diário de estudos"
-        intro="Cada sessão de inglês, CNH e faculdade, com o tempo que você dedicou."
+        title="Diário"
+        intro="Cada sessão, de estudo ou das suas áreas, com o tempo que você dedicou."
       />
       <Card title="Suas sessões">
-        <Chips
-          label="Filtrar por área"
-          value={filter}
-          onChange={setFilter}
-          options={[['Todas', 'Todas'], ...AREAS.map(a => [a, a] as const)]}
-        />
+        <Chips label="Filtrar por área" value={filter} onChange={setFilter} options={filters} />
         {shown.length === 0 ? (
           <EmptyState icon="book">
             Nenhuma sessão ainda. Anote a primeira: até 10 minutos contam.
           </EmptyState>
         ) : (
           <ul className="list">
-            {shown.map(r => (
-              <li key={r.id}>
+            {shown.map(e => (
+              <li key={e.record.id}>
                 <div className="list-main">
                   <strong>
-                    {formatDate(r.date)} · {r.area} — {r.topic}
+                    {formatDate(e.date)} · {e.area}
+                    {e.title && ` — ${e.title}`}
                   </strong>
-                  <span className="muted">
-                    {r.minutes} min
-                    {r.area === 'CNH' && r.questions
-                      ? ` · ${r.correct}/${r.questions} acertos`
-                      : ''}
-                  </span>
-                  {r.notes && <small>{r.notes}</small>}
+                  <span className="muted">{e.detail}</span>
+                  {e.notes && <small>{e.notes}</small>}
                 </div>
-                <DeleteButton record={r} label={`${r.area}: ${r.topic}`} />
+                <DeleteButton record={e.record} label={`${e.area}: ${e.title || e.detail}`} />
               </li>
             ))}
           </ul>
@@ -96,7 +132,8 @@ export function StudiesPage() {
 
       <div className="grid-2">
         <Card title="Anotar estudo">
-          <Collapsible summary="Anotar uma sessão" defaultOpen={history.length === 0}>
+          <p className="muted">Para as suas áreas, use o botão + (Atividade) ou marque a rotina.</p>
+          <Collapsible summary="Anotar uma sessão" defaultOpen={entries.length === 0}>
             <form className="form" onSubmit={e => void submit(e)}>
               <div className="form-row">
                 <Field label="Data">
@@ -104,7 +141,7 @@ export function StudiesPage() {
                 </Field>
                 <Field label="Área">
                   <select name="area">
-                    {AREAS.map(a => (
+                    {STUDY_AREAS.map(a => (
                       <option key={a}>{a}</option>
                     ))}
                   </select>

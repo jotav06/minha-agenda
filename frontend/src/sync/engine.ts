@@ -25,7 +25,13 @@ export const PUSH_BATCH = 100;
  * Configurações que vão para a conta. O tema é de cada aparelho, e o banco nacional da CNH
  * é grande demais (e pode ser importado de novo).
  */
-export const SYNCED_SETTINGS: ReadonlySet<string> = new Set(['goals', 'dashboard41', 'routine']);
+export const SYNCED_SETTINGS: ReadonlySet<string> = new Set([
+  'goals',
+  'dashboard41',
+  'routine',
+  'areas',
+  'cnhPlan'
+]);
 
 type Item = AgendaRecord | SettingRow;
 
