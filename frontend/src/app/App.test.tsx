@@ -271,7 +271,8 @@ describe('Sincronização', () => {
     expect(await screen.findByText('eu@example.com')).toBeInTheDocument();
     expect(await screen.findByText('Tudo sincronizado.')).toBeInTheDocument();
     expect(pushed).toEqual([expect.objectContaining({ id: 'e1', base_revision: 0 })]);
-    expect(screen.getByText('Nenhuma alteração pendente')).toBeInTheDocument();
+    // A contagem de pendências é uma consulta ao banco que atualiza logo depois do aviso.
+    expect(await screen.findByText('Nenhuma alteração pendente')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sincronização: Sincronizado' })).toHaveAttribute(
       'href',
       '#/dados'
