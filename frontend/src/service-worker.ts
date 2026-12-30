@@ -33,3 +33,18 @@ self.addEventListener('activate', event => {
   );
 });
 clientsClaim();
+
+// Toque num lembrete: volta para uma janela aberta do app ou abre uma nova na tela certa.
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const hash = (event.notification.data as { hash?: string } | null)?.hash ?? '#/inicio';
+  const url = new URL(self.registration.scope);
+  url.hash = hash;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windows => {
+      const open = windows.find(w => w.url.startsWith(self.registration.scope));
+      if (open) return open.focus().then(w => w.navigate(url.href));
+      return self.clients.openWindow(url.href);
+    })
+  );
+});

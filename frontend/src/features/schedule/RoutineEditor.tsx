@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '../../components/ui';
 import { deleteSetting, newId, saveSetting } from '../../db/repository';
 import { WEEKDAYS } from '../../lib/dates';
+import { useAreas } from '../../lib/areas';
 import { cleanDay, moveItem, replaceDay, type RoutineItem, type WeeklyRoutine } from './routine';
 
 /**
@@ -20,6 +21,7 @@ export function RoutineEditor({
   onClose: () => void;
 }) {
   const [items, setItems] = useState<RoutineItem[]>(() => routine[day] ?? []);
+  const { areas } = useAreas();
   const dayName = WEEKDAYS[day] ?? '';
 
   const update = (index: number, change: Partial<RoutineItem>) => {
@@ -57,6 +59,20 @@ export function RoutineEditor({
               value={it.label}
               onChange={e => update(index, { label: e.target.value })}
             />
+            {areas.length > 0 && (
+              <select
+                aria-label={`Área da atividade ${String(index + 1)}`}
+                value={it.areaId ?? ''}
+                onChange={e => update(index, { areaId: e.target.value || undefined })}
+              >
+                <option value="">Sem área</option>
+                {areas.map(a => (
+                  <option key={a.id} value={a.id}>
+                    Conta para {a.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <div className="routine-row-actions">
               <Button
                 variant="ghost"

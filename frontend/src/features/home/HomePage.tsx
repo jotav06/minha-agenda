@@ -5,7 +5,8 @@ import { Card, EmptyState } from '../../components/ui';
 import { db } from '../../db/database';
 import { useAllRecords, useSetting } from '../../db/repository';
 import { formatDate, greeting, longToday, today, weekStart } from '../../lib/dates';
-import { DEFAULT_GOALS, percent, weeklyCounts } from '../../lib/stats';
+import { percent } from '../../lib/stats';
+import { areaProgress, unitOf, useAreas } from '../../lib/areas';
 import { streak } from '../../lib/streak';
 import { hrefFor } from '../../app/routes';
 import { IS_DEMO } from '../../app/demo';
@@ -28,19 +29,15 @@ export function HomePage() {
   const loaded = useAllRecords();
   const records = loaded ?? [];
   const firstRun = useFirstRun(loaded && loaded.length > 0);
-  const goals = { ...DEFAULT_GOALS, ...useSetting('goals') };
+  const { areas } = useAreas();
   const { routine } = useRoutine();
   const todayIndex = new Date().getDay();
-  const counts = weeklyCounts(records, weekStart());
+  const week = weekStart();
+  const progress = areas.map(area => ({ area, done: areaProgress(area, records, week) }));
   const todayItems = routine[todayIndex] ?? [];
   const days = streak(records);
-  const next = upcoming(records).slice(0, 4);
-  const stats = [
-    ['Treinos', counts.workouts, goals.workouts, ' dias'],
-    ['Inglês', counts.english, goals.english, ' dias'],
-    ['Faculdade', counts.college, goals.college, ' min'],
-    ['CNH', counts.cnh, goals.cnh, ' min']
-  ] as const;
+  const cnhPlan = useSetting('cnhPlan');
+  const next = upcoming(records, today(), 14, cnhPlan).slice(0, 4);
 
   if (firstRun === undefined) return <div className="page" aria-busy="true" />;
   if (firstRun)
@@ -56,7 +53,7 @@ export function HomePage() {
         <div>
           <p className="eyebrow">{longToday()}</p>
           <h2>{greeting()}</h2>
-          <p className="today-nudge">{weeklyNudge(counts, goals)}</p>
+          <p className="today-nudge">{weeklyNudge(progress)}</p>
         </div>
         {days.current > 0 && (
           <a
@@ -82,25 +79,35 @@ export function HomePage() {
             Ver progresso
           </a>
         </div>
-        <div className="goal-tiles">
-          {stats.map(([label, value, goal, unit]) => (
-            <div className={`goal-tile${value >= goal && goal > 0 ? ' is-done' : ''}`} key={label}>
-              <Ring
-                className="ring-sm"
-                value={percent(value, goal)}
-                label={`${label}: ${String(value)} de ${String(goal)}${unit}`}
-              />
-              <div className="goal-tile-text">
-                <small>{label}</small>
-                <strong className="num">
-                  {value}
-                  <span>/{goal}</span>
-                </strong>
-                <span className="muted">{unit.trim()}</span>
+        {progress.length === 0 ? (
+          <EmptyState icon="target">
+            Você ainda não escolheu o que acompanhar.{' '}
+            <a href={hrefFor('progresso')}>Escolher áreas e metas</a>
+          </EmptyState>
+        ) : (
+          <div className="goal-tiles">
+            {progress.map(({ area, done }) => (
+              <div
+                className={`goal-tile${done >= area.goal && area.goal > 0 ? ' is-done' : ''}`}
+                key={area.id}
+              >
+                <Ring
+                  className="ring-sm"
+                  value={percent(done, area.goal)}
+                  label={`${area.name}: ${String(done)} de ${String(area.goal)} ${unitOf(area)}`}
+                />
+                <div className="goal-tile-text">
+                  <small>{area.name}</small>
+                  <strong className="num">
+                    {done}
+                    <span>/{area.goal}</span>
+                  </strong>
+                  <span className="muted">{unitOf(area)}</span>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <div className="grid-2">

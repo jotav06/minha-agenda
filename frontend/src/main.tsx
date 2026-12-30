@@ -10,6 +10,7 @@ import './styles/components.css';
 import './styles/features.css';
 import './styles/flows.css';
 import './styles/screens.css';
+import './styles/personal.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Elemento #root não encontrado');

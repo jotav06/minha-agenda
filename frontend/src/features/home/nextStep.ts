@@ -1,5 +1,4 @@
-import type { Goals, RoutineItem } from '../../db/types';
-import type { WeeklyCounts } from '../../lib/stats';
+import type { Area, RoutineItem } from '../../db/types';
 
 export type StepStatus = 'now' | 'next' | 'late' | 'anytime';
 
@@ -17,6 +16,21 @@ export function parseTimeRange(time: string): [number, number] | null {
   return [start, end !== undefined && end > start ? end : start + 60];
 }
 
+/** Move o intervalo para começar em `start`, mantendo a duração. */
+function shifted(range: [number, number] | null, start: number | undefined) {
+  if (start === undefined) return range;
+  const length = range ? range[1] - range[0] : 30;
+  return [start, start + length] as [number, number];
+}
+
+/** Duração em minutos de um horário com início e fim ("07:00–07:30" → 30). */
+export function durationOf(time: string): number | undefined {
+  const marks = [...time.matchAll(/(\d{1,2})[:h](\d{2})/g)];
+  if (marks.length < 2) return undefined;
+  const range = parseTimeRange(time);
+  return range ? range[1] - range[0] : undefined;
+}
+
 /**
  * Escolhe o que mostrar no cartão "Próximo passo": a atividade em andamento,
  * senão a próxima com horário, senão uma sem horário e, por último, a que
@@ -25,12 +39,14 @@ export function parseTimeRange(time: string): [number, number] | null {
 export function nextStep(
   items: readonly RoutineItem[],
   isDone: (item: RoutineItem) => boolean,
-  minutes: number
+  minutes: number,
+  /** Novo início (em minutos) das atividades adiadas com "Mais tarde". */
+  snoozedUntil: (item: RoutineItem) => number | undefined = () => undefined
 ): NextStep {
   if (items.length === 0) return { status: 'empty' };
   const pending = items
     .filter(item => !isDone(item))
-    .map(item => ({ item, range: parseTimeRange(item.time) }));
+    .map(item => ({ item, range: shifted(parseTimeRange(item.time), snoozedUntil(item)) }));
   if (pending.length === 0) return { status: 'done' };
 
   const timed = pending
@@ -58,27 +74,21 @@ export const formatMinutes = (total: number) =>
 
 const left = (n: number) => `${n === 1 ? 'Falta' : 'Faltam'} ${String(n)}`;
 
-const GOAL_TEXT: Record<keyof Goals, (left: number) => string> = {
-  workouts: n => `${left(n)} ${n === 1 ? 'treino' : 'treinos'} pra bater a meta da semana.`,
-  english: n => `${left(n)} ${n === 1 ? 'dia' : 'dias'} de inglês pra fechar a semana.`,
-  college: n => `${left(n)} min de faculdade pra meta da semana.`,
-  cnh: n => `${left(n)} min de CNH pra meta da semana.`
-};
+function missing(area: Area, n: number): string {
+  if (area.id === 'workouts')
+    return `${left(n)} ${n === 1 ? 'treino' : 'treinos'} pra bater a meta da semana.`;
+  if (area.measure === 'minutes') return `${left(n)} min de ${area.name} pra meta da semana.`;
+  return `${left(n)} ${n === 1 ? 'dia' : 'dias'} de ${area.name} pra fechar a semana.`;
+}
 
 /** Frase da semana: aponta a meta mais perto de ser batida. */
-export function weeklyNudge(counts: WeeklyCounts, goals: Goals): string {
-  const done: Record<keyof Goals, number> = {
-    workouts: counts.workouts,
-    english: counts.english,
-    college: counts.college,
-    cnh: counts.cnh
-  };
-  const open = (Object.keys(GOAL_TEXT) as (keyof Goals)[])
-    .filter(key => goals[key] > 0 && done[key] < goals[key])
-    .sort((a, b) => done[b] / goals[b] - done[a] / goals[a]);
-  const key = open[0];
-  if (key === undefined) return 'Todas as metas da semana batidas. Mandou bem!';
-  if (Object.values(done).every(v => v === 0))
-    return 'Semana nova, página em branco. Bora começar?';
-  return GOAL_TEXT[key](goals[key] - done[key]);
+export function weeklyNudge(progress: readonly { area: Area; done: number }[]): string {
+  if (progress.length === 0) return 'Escolha o que você quer acompanhar e bora começar.';
+  const open = progress
+    .filter(({ area, done }) => area.goal > 0 && done < area.goal)
+    .sort((a, b) => b.done / b.area.goal - a.done / a.area.goal);
+  const first = open[0];
+  if (first === undefined) return 'Todas as metas da semana batidas. Mandou bem!';
+  if (progress.every(p => p.done === 0)) return 'Semana nova, página em branco. Bora começar?';
+  return missing(first.area, first.area.goal - first.done);
 }

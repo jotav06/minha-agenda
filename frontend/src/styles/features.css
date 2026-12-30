@@ -275,6 +275,10 @@ details summary {
   align-items: center;
 }
 
+.routine-rows > li:has(select) {
+  grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) minmax(0, 11rem) auto;
+}
+
 .routine-row-actions {
   display: flex;
   gap: 2px;
@@ -292,9 +296,18 @@ details summary {
     border-bottom: 1px solid var(--stroke);
   }
 
-  .routine-rows > li > input:nth-child(2) {
+  .routine-rows > li:has(select) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .routine-rows > li > input:nth-child(2),
+  .routine-rows > li > select {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+
+  .routine-rows > li > select {
+    grid-row: 3;
   }
 }
 

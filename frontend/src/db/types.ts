@@ -14,6 +14,12 @@ export interface TaskRecord {
   day: number;
   time: string;
   label: string;
+  /** Pulada de propósito ("Pular hoje"): não conta como feita nem para a sequência. */
+  skipped?: true;
+  /** Atividade ligada a uma área: ao marcar, conta para a meta dela. */
+  areaId?: string;
+  /** Duração da atividade, quando o horário tem início e fim. */
+  minutes?: number;
 }
 
 export interface WorkoutRecord {
@@ -73,6 +79,16 @@ export interface CollegeTaskRecord {
   done: boolean;
 }
 
+/** Tempo dedicado a uma área criada pela pessoa (ex.: "Leitura", "Violão"). */
+export interface LogRecord {
+  type: 'log';
+  id: string;
+  date: ISODate;
+  areaId: string;
+  minutes: number;
+  note?: string;
+}
+
 export type EventCategory = 'Pessoal' | 'Faculdade' | 'Trabalho' | 'Outro';
 
 export interface EventRecord {
@@ -90,7 +106,8 @@ export type AgendaRecord =
   | PhysicalRecord
   | FlashcardRecord
   | CollegeTaskRecord
-  | EventRecord;
+  | EventRecord
+  | LogRecord;
 
 export type RecordType = AgendaRecord['type'];
 export type RecordOf<T extends RecordType> = Extract<AgendaRecord, { type: T }>;
@@ -102,7 +119,8 @@ export const RECORD_TYPES = [
   'physical',
   'flashcard',
   'collegeTask',
-  'event'
+  'event',
+  'log'
 ] as const satisfies readonly RecordType[];
 
 export interface Goals {
@@ -110,6 +128,39 @@ export interface Goals {
   english: number;
   college: number;
   cnh: number;
+}
+
+/** Áreas prontas, com telas próprias; o `id` é a chave antiga em `Goals`. */
+export type BuiltinAreaId = keyof Goals;
+
+/** Como a meta semanal é contada: dias com atividade ou minutos somados. */
+export type AreaMeasure = 'days' | 'minutes';
+
+/** Algo que a pessoa quer acompanhar na semana, com uma meta. */
+export interface Area {
+  id: string;
+  name: string;
+  icon: string;
+  measure: AreaMeasure;
+  goal: number;
+}
+
+export interface CnhPlan {
+  examDate: ISODate;
+}
+
+export interface ReminderSettings {
+  enabled: boolean;
+  /** Minutos de antecedência para avisar das atividades da rotina. */
+  before: number;
+  /** Avisar à noite quando a sequência estiver para acabar. */
+  streak: boolean;
+}
+
+/** Atividades adiadas hoje ("Mais tarde"): id da atividade → novo início, em minutos. */
+export interface Snoozes {
+  date: ISODate;
+  items: Record<string, number>;
 }
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -126,6 +177,8 @@ export interface RoutineItem {
   id: string;
   time: string;
   label: string;
+  /** Área para a qual a atividade conta, se houver. */
+  areaId?: string;
 }
 
 /** Sete listas, de domingo (0) a sábado (6). */
@@ -147,6 +200,14 @@ export interface SettingsMap {
   onboarding: { done: true; date: ISODate };
   /** Rotina editada pelo usuário; sem ela, vale o modelo padrão. */
   routine: WeeklyRoutine;
+  /** Áreas acompanhadas; sem elas, valem as quatro áreas antigas com as metas de `goals`. */
+  areas: Area[];
+  /** Data da prova teórica, para o plano de estudo da CNH. */
+  cnhPlan: CnhPlan;
+  /** Lembretes deste aparelho (a permissão de notificação é por aparelho). Não sincroniza. */
+  reminders: ReminderSettings;
+  /** Adiamentos do dia. Não sincroniza. */
+  snoozes: Snoozes;
 }
 
 export type SettingKey = keyof SettingsMap;

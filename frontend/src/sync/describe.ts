@@ -4,7 +4,9 @@ import { formatDate } from '../lib/dates';
 const SETTING_NAMES: Record<string, string> = {
   goals: 'Metas semanais',
   dashboard41: 'Painel do Início',
-  routine: 'Rotina semanal'
+  routine: 'Rotina semanal',
+  areas: 'Áreas e metas',
+  cnhPlan: 'Plano da CNH'
 };
 
 function describeSetting(id: string, value: unknown): string {
@@ -19,6 +21,16 @@ function describeSetting(id: string, value: unknown): string {
       0
     );
     return `${name}: ${String(total)} atividades`;
+  }
+  if (id === 'areas' && Array.isArray(value)) {
+    const names = (value as { name?: unknown }[])
+      .map(a => (typeof a.name === 'string' ? a.name : ''))
+      .filter(Boolean);
+    return `${name}: ${names.join(', ') || 'nenhuma'}`;
+  }
+  if (id === 'cnhPlan' && value && typeof value === 'object') {
+    const date = (value as { examDate?: unknown }).examDate;
+    return typeof date === 'string' ? `${name}: prova em ${formatDate(date)}` : name;
   }
   return name;
 }
@@ -47,6 +59,8 @@ export function describeItem(
     case 'event':
       return `Compromisso: ${r.title ?? ''}${when(r.date)}`;
     case 'task':
-      return `Rotina: ${r.label ?? ''}${when(r.date)}`;
+      return `Rotina: ${r.label ?? ''}${r.skipped ? ' (pulada)' : ''}${when(r.date)}`;
+    case 'log':
+      return `Atividade: ${String(r.minutes ?? '')} min${when(r.date)}`;
   }
 }

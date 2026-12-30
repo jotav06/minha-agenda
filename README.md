@@ -34,7 +34,7 @@ restrições reais (hospedagem gratuita, sem domínio próprio, uso no celular s
 - **Dados oficiais com processo reprodutível:** as 1.500 questões do Banco Nacional de
   Questões (Senatran) são extraídas do PDF por um script Python que confere a contagem de cada
   módulo; as placas vêm do Wikimedia Commons com licença e autor registrados.
-- **Qualidade medida:** 88 testes no frontend e 29 no backend, TypeScript strict, mypy strict
+- **Qualidade medida:** 112 testes no frontend e 29 no backend, TypeScript strict, mypy strict
   e Lighthouse 98–100 em todas as categorias.
 
 ## Arquitetura
@@ -98,7 +98,7 @@ sequenceDiagram
 
 | Área               | Como                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------- |
-| Testes do frontend | 88 testes (Vitest + Testing Library): regras puras, banco, sincronização e telas          |
+| Testes do frontend | 112 testes (Vitest + Testing Library): regras puras, banco, sincronização e telas         |
 | Testes do backend  | 29 testes (pytest) em SQLite **e** PostgreSQL no CI, mais um teste de modelos × migrações |
 | Tipos              | TypeScript strict com `noUncheckedIndexedAccess`; mypy strict no Python                   |
 | Lint e formatação  | ESLint (typescript-eslint `strictTypeChecked`), Prettier, ruff                            |
@@ -123,27 +123,31 @@ e o gerador da demonstração são baixados só quando usados.
 
 ## Funcionalidades
 
-- **Hoje:** o próximo passo da rotina conforme a hora (com botão de concluir), a frase da
-  semana apontando a meta mais perto de ser batida, sequência de dias, metas, checklist do dia
-  e os próximos compromissos e prazos.
-- **Botão +:** registra treino, estudo, compromisso ou peso numa folha rápida, sem trocar de
-  tela.
-- **Primeiro acesso guiado:** três passos para conhecer o app, definir metas e escolher a
-  rotina.
+- **Do seu jeito:** cada pessoa escolhe o que acompanhar (treino, inglês, faculdade, CNH ou
+  áreas próprias, como leitura ou violão), conta por dias ou minutos e define a meta de cada uma.
+- **Primeiro acesso guiado:** escolhe as áreas e monta a semana a partir delas (dias e
+  horário de cada uma); quem pula começa do zero, sem rotina de exemplo.
+- **Hoje:** o próximo passo da rotina conforme a hora, com "Feito!", "Mais tarde" (adia 30
+  min) e "Pular hoje"; a frase da semana apontando a meta mais perto de ser batida, sequência
+  de dias, metas por área, checklist do dia e os próximos compromissos e prazos.
+- **Lembretes:** notificações antes das atividades da rotina e às 20h quando a sequência está
+  em risco (com o app aberto ou instalado rodando em segundo plano).
+- **Botão +:** registra treino, tempo numa área, compromisso ou peso numa folha rápida, sem
+  trocar de tela.
 - **Treino guiado:** o treino de hoje com uma bolinha por série para tocar, descanso
   cronometrado que começa sozinho e histórico agrupado por dia.
 - **Agenda:** faixa da semana, rotina editável (adicionar, reordenar e remover atividades por
   dia) e calendário mensal com compromissos e prazos.
 - **Estudar:** simulados com as questões oficiais da CNH em tela cheia (rápido, como na prova,
   só com placas ou refazer os erros; filtro por módulo; alternativas embaralhadas; comentário
-  oficial de cada resposta; resultado com revisão) e flashcards com revisão espaçada.
+  oficial de cada resposta; resultado com revisão), plano até a prova (questões por dia,
+  assunto em foco e prontidão) e flashcards com revisão espaçada.
 - **Progresso:** dias seguidos e recorde, anéis de meta com comparação com a semana passada,
   gráficos dos últimos 7 dias, mapa de consistência de 15 semanas e metas ajustáveis.
-- **Mais:** treinos, diário de estudos (com filtro por área) e ferramentas recolhíveis:
+- **Mais:** treinos, diário (estudos e áreas próprias, com filtro) e ferramentas recolhíveis:
   Pomodoro, descanso entre séries, prazos da faculdade, peso e medidas e tema escuro (padrão), claro ou do sistema.
 - **Excluir sem medo:** a exclusão é imediata, com "Desfazer" no aviso.
-- **Seus dados:** sincronização opcional, backup e restauração em JSON e pedido de
-  armazenamento persistente.
+- **Seus dados:** sincronização opcional, backup e restauração em JSON e pedido de armazenamento persistente.
 - **Modo demonstração:** `?demo` abre o app com seis semanas de uso fictício.
 
 ## Stack

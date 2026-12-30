@@ -101,7 +101,8 @@ export function shuffleChoices(question: Question, random: () => number = Math.r
 
 export type QuizMode = 'all' | 'signs' | 'mistakes';
 
-const isCnhStudy = (r: AgendaRecord): r is StudyRecord => r.type === 'study' && r.area === 'CNH';
+export const isCnhStudy = (r: AgendaRecord): r is StudyRecord =>
+  r.type === 'study' && r.area === 'CNH';
 
 export function missedQuestionIds(records: AgendaRecord[]): Set<string | number> {
   return new Set(records.filter(isCnhStudy).flatMap(r => r.cnhMistakeIds ?? []));

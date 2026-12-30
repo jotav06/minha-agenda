@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { Button } from '../../components/ui';
-import { saveRecord } from '../../db/repository';
+import { deleteRecord, saveRecord } from '../../db/repository';
 import type { AgendaRecord } from '../../db/types';
-import { today, weekStart } from '../../lib/dates';
+import { weekStart } from '../../lib/dates';
 import { hrefFor } from '../../app/routes';
-import { taskKey, type RoutineItem } from '../schedule/routine';
+import { taskKey, taskRecord, type RoutineItem } from '../schedule/routine';
 import { formatMinutes, nextStep } from './nextStep';
+import { SNOOZE_MINUTES, useSnoozes } from './snooze';
+import { showToast } from '../../components/toast';
 
 const nowInMinutes = () => {
   const d = new Date();
@@ -40,8 +42,14 @@ export function NextStepCard({
   const minutes = useMinutes();
   const day = new Date().getDay();
   const week = weekStart();
+  const { snoozedUntil, snooze } = useSnoozes();
   const done = new Set(records.filter(r => r.type === 'task').map(r => r.id));
-  const step = nextStep(items, item => done.has(taskKey(week, day, item.id)), minutes);
+  const step = nextStep(
+    items,
+    item => done.has(taskKey(week, day, item.id)),
+    minutes,
+    snoozedUntil
+  );
 
   if (!('item' in step)) {
     return (
@@ -69,15 +77,20 @@ export function NextStepCard({
   const { item, status, start, pending } = step;
   const when =
     status === 'next' && start !== null ? `Às ${formatMinutes(start)}` : item.time || 'Sem horário';
-  const markDone = () =>
-    void saveRecord({
-      id: taskKey(week, day, item.id),
-      type: 'task',
-      date: today(),
-      day,
-      time: item.time,
-      label: item.label
+  const markDone = () => void saveRecord(taskRecord(week, day, item));
+  const later = () => {
+    const until = Math.max(minutes, start ?? minutes) + SNOOZE_MINUTES;
+    void snooze(item, Math.min(until, 23 * 60 + 59));
+    showToast(`Combinado: ${item.label} às ${formatMinutes(Math.min(until, 1439))}.`);
+  };
+  const skip = () => {
+    const record = taskRecord(week, day, item, true);
+    void saveRecord(record);
+    showToast('Pulado hoje. Tudo bem descansar.', {
+      label: 'Desfazer',
+      run: () => void deleteRecord(record.id)
     });
+  };
 
   return (
     <section className={`next-step next-step-${status}`} aria-label="Próximo passo">
@@ -89,16 +102,20 @@ export function NextStepCard({
         <h2 className="next-step-title">{item.label}</h2>
         <p className="next-step-meta">
           {when} ·{' '}
-          {pending === 1 ? 'última da rotina de hoje' : `${String(pending)} pendentes hoje`}
+          {pending === 1 ? 'última da rotina de hoje' : `${String(pending)} pendentes hoje`} ·{' '}
+          <a href={hrefFor('agenda')}>ver o dia</a>
         </p>
       </div>
       <div className="next-step-actions">
         <Button onClick={markDone}>
           <Icon name="check" size={18} /> Feito!
         </Button>
-        <a className="btn btn-ghost" href={hrefFor('agenda')}>
-          Ver o dia
-        </a>
+        <Button variant="ghost" onClick={later}>
+          <Icon name="clock" size={18} /> Mais tarde
+        </Button>
+        <Button variant="ghost" onClick={skip}>
+          <Icon name="skip" size={18} /> Pular hoje
+        </Button>
       </div>
     </section>
   );
