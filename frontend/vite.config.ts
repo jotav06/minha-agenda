@@ -23,9 +23,10 @@ export default defineConfig({
       injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'] },
       manifest: {
         id: './',
-        name: 'Minha Agenda',
-        short_name: 'Minha Agenda',
-        description: 'Agenda pessoal offline: treinos, estudos, inglês e CNH',
+        name: 'Ippo',
+        short_name: 'Ippo',
+        description:
+          'Sua semana do seu jeito, um passo de cada vez: rotina, metas e sequência, offline.',
         lang: 'pt-BR',
         start_url: './',
         scope: './',
@@ -34,7 +35,13 @@ export default defineConfig({
         theme_color: '#0c0d10',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          {
+            src: 'icons/maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
+          }
         ]
       }
     })

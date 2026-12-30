@@ -29,16 +29,9 @@ html {
   min-width: 0;
 }
 
-.brand-mark {
-  display: grid;
-  place-items: center;
+.logo {
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  transform: rotate(-6deg);
+  border-radius: 11px;
 }
 
 .brand > div {
@@ -188,10 +181,9 @@ footer {
     display: none;
   }
 
-  .brand-mark {
+  .logo {
     width: 34px;
     height: 34px;
-    border-radius: 11px;
   }
 
   main {

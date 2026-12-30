@@ -4,14 +4,120 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#0c0d10" />
-    <meta name="description" content="Agenda pessoal offline: treinos, estudos, inglês e CNH" />
-    <link rel="icon" href="./icons/icon-192.png" />
-    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-    <title>Minha Agenda</title>
+    <meta
+      name="description"
+      content="Ippo: sua semana do seu jeito, um passo de cada vez. Rotina, metas e sequência, offline."
+    />
+    <link rel="icon" href="./icons/ippo.svg" type="image/svg+xml" />
+    <link rel="icon" href="./icons/icon-192.png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <title>Ippo</title>
+    <script>
+      // Tema salvo pelo app: evita abrir no escuro quem escolheu o claro.
+      try {
+        var tema = localStorage.getItem('minha-agenda:tema');
+        if (tema) document.documentElement.dataset.theme = tema;
+      } catch (e) {}
+    </script>
+    <style>
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 18px;
+        background: var(--canvas, #0c0d10);
+        color: var(--ink, #f3f5ef);
+        font:
+          800 28px/1 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        letter-spacing: -0.02em;
+        transition:
+          opacity 0.3s ease,
+          visibility 0.3s;
+      }
+      #splash.is-out {
+        opacity: 0;
+        visibility: hidden;
+      }
+      #splash svg {
+        width: 104px;
+        height: 104px;
+        animation: splash-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+      }
+      #splash .p1 {
+        animation: splash-step1 0.4s 0.2s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+      }
+      #splash .p2 {
+        animation: splash-step2 0.5s 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+      }
+      #splash span {
+        animation: splash-fade 0.4s 0.75s ease-out both;
+      }
+      @keyframes splash-pop {
+        from {
+          transform: scale(0.6);
+          opacity: 0;
+        }
+      }
+      @keyframes splash-step1 {
+        from {
+          transform: translateY(18px);
+          opacity: 0;
+        }
+        to {
+          opacity: 0.55;
+        }
+      }
+      @keyframes splash-step2 {
+        from {
+          transform: translate(-30px, 14px);
+          opacity: 0;
+        }
+      }
+      @keyframes splash-fade {
+        from {
+          transform: translateY(6px);
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash * {
+          animation: none !important;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="splash" aria-hidden="true">
+      <svg viewBox="0 0 96 96">
+        <rect width="96" height="96" rx="22" fill="#c6f135" />
+        <g
+          transform="translate(-2 -7)"
+          fill="none"
+          stroke="#0c0d10"
+          stroke-width="9"
+          stroke-linecap="round"
+        >
+          <g class="p1" opacity="0.55">
+            <path d="M24 44V80" />
+            <circle cx="35" cy="55" r="11" />
+          </g>
+          <g class="p2">
+            <path d="M54 30V66" />
+            <circle cx="65" cy="41" r="11" />
+          </g>
+        </g>
+      </svg>
+      <span>Ippo</span>
+    </div>
     <div id="root"></div>
-    <noscript>A Minha Agenda precisa de JavaScript para funcionar.</noscript>
+    <noscript>O Ippo precisa de JavaScript para funcionar.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

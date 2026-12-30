@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Icon } from '../../components/Icon';
 import { Ring } from '../../components/Ring';
@@ -6,12 +7,12 @@ import { db } from '../../db/database';
 import { useAllRecords, useSetting } from '../../db/repository';
 import { formatDate, greeting, longToday, today, weekStart } from '../../lib/dates';
 import { percent } from '../../lib/stats';
-import { areaProgress, unitOf, useAreas } from '../../lib/areas';
+import { areaProgress, colorOf, colorVar, formatAmount, unitOf, useAreas } from '../../lib/areas';
 import { streak } from '../../lib/streak';
 import { hrefFor } from '../../app/routes';
 import { IS_DEMO } from '../../app/demo';
 import { useRoutine } from '../schedule/routine';
-import { RoutineChecklist } from '../schedule/RoutineChecklist';
+import { RoutineTrack } from './RoutineTrack';
 import { upcoming } from './metrics';
 import { weeklyNudge } from './nextStep';
 import { NextStepCard } from './NextStepCard';
@@ -86,20 +87,22 @@ export function HomePage() {
           </EmptyState>
         ) : (
           <div className="goal-tiles">
-            {progress.map(({ area, done }) => (
+            {progress.map(({ area, done }, index) => (
               <div
                 className={`goal-tile${done >= area.goal && area.goal > 0 ? ' is-done' : ''}`}
                 key={area.id}
+                style={{ '--area-color': colorVar(colorOf(area, index)) } as CSSProperties}
               >
                 <Ring
                   className="ring-sm"
                   value={percent(done, area.goal)}
-                  label={`${area.name}: ${String(done)} de ${String(area.goal)} ${unitOf(area)}`}
+                  color={colorVar(colorOf(area, index))}
+                  label={`${area.name}: ${formatAmount(area, done)} de ${String(area.goal)} ${unitOf(area)}`}
                 />
                 <div className="goal-tile-text">
                   <small>{area.name}</small>
                   <strong className="num">
-                    {done}
+                    {formatAmount(area, done)}
                     <span>/{area.goal}</span>
                   </strong>
                   <span className="muted">{unitOf(area)}</span>
@@ -111,8 +114,8 @@ export function HomePage() {
       </section>
 
       <div className="grid-2">
-        <Card title="Sua rotina hoje">
-          <RoutineChecklist day={todayIndex} items={todayItems} records={records} />
+        <Card title="Sua pista de hoje" className="track-card">
+          <RoutineTrack day={todayIndex} items={todayItems} records={records} areas={areas} />
         </Card>
         <Card title="Vem aí">
           {next.length === 0 ? (

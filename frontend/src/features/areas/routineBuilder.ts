@@ -29,6 +29,7 @@ export function suggestPlan(area: Area): AreaPlan {
 
 /** Duração de cada sessão: para metas em minutos, divide a meta pelos dias (múltiplos de 5). */
 export function sessionMinutes(area: Area, dayCount: number): number {
+  if (area.measure === 'km') return 45; // uma corrida ou caminhada típica
   if (area.measure === 'days' || dayCount === 0) return 30;
   return Math.min(240, Math.max(10, Math.round(area.goal / dayCount / 5) * 5));
 }

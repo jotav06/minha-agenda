@@ -18,6 +18,7 @@ const TOOLS: [string, string, IconName, ComponentType][] = [
 ];
 
 const LINKS: [RouteId, string][] = [
+  ['corrida', 'Corridas e caminhadas com mapa, ritmo e calorias'],
   ['treinos', 'Seu plano da semana e o histórico de séries'],
   ['estudos', 'Histórico de estudos e das suas áreas'],
   ['dados', 'Backup, sincronização e conta']

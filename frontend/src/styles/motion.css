@@ -1,0 +1,658 @@
+/*
+ * Cor por área, a pista do dia (tela Hoje) e a corrida com GPS.
+ * Cada área expõe a cor em --area-color; sem ela, vale a cor principal do tema.
+ */
+
+/* ——— Cor das áreas ——— */
+.ring-value,
+.ring-value.complete {
+  stroke: var(--ring-color, var(--primary));
+  filter: drop-shadow(
+    0 0 4px color-mix(in srgb, var(--ring-color, var(--primary)) 40%, transparent)
+  );
+}
+
+.goal-tile {
+  position: relative;
+  overflow: hidden;
+}
+
+.goal-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--area-color, var(--primary));
+}
+
+.goal-tile.is-done {
+  border-color: color-mix(in srgb, var(--area-color, var(--primary)) 55%, var(--stroke));
+}
+
+.area-row .area-icon {
+  background: color-mix(in srgb, var(--area-color, var(--primary)) 18%, transparent);
+  color: var(--area-color, var(--primary));
+}
+
+.area-look {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.area-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 3px solid var(--surface-raised);
+  border-radius: 50%;
+  background: var(--area-color, var(--primary));
+  box-shadow: 0 0 0 1px var(--stroke);
+  cursor: pointer;
+}
+
+.area-swatch:hover {
+  transform: scale(1.08);
+}
+
+/* ——— A pista do dia ——— */
+.track {
+  display: grid;
+  gap: 14px;
+}
+
+.track-progress {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.track-progress strong {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.track-progress strong span {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.track-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-soft);
+}
+
+.track-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 0.4s ease;
+}
+
+.track-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.track-step {
+  --dot: var(--area-color, var(--primary));
+  position: relative;
+}
+
+.track-step label {
+  display: grid;
+  grid-template-columns: 46px 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+/* O trecho da pista entre um passo e o próximo. */
+.track-step::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(46px + 10px + 17px);
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--surface-soft);
+}
+
+.track-step:last-child::before {
+  display: none;
+}
+
+.track-step.is-done::before {
+  background: var(--dot);
+}
+
+.track-time {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.track-node {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+
+.track-node input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.track-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--dot);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--dot);
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.track-node input:focus-visible + .track-dot {
+  box-shadow: var(--focus);
+}
+
+.track-step.is-done .track-dot {
+  background: var(--dot);
+  color: var(--canvas);
+  animation: check-pop 0.25s ease-out;
+}
+
+.track-step.is-now .track-dot {
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--dot) 22%, transparent);
+  animation: track-pulse 1.8s ease-in-out infinite;
+}
+
+.track-step.is-skipped .track-dot,
+.track-step.is-late .track-dot {
+  border-style: dashed;
+  opacity: 0.6;
+}
+
+.track-body {
+  display: grid;
+  min-width: 0;
+}
+
+.track-body strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-body small {
+  color: var(--muted);
+}
+
+.track-step.is-done .track-body strong {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.track-step.is-now .track-body strong {
+  color: var(--ink);
+}
+
+.track-now {
+  display: grid;
+  grid-template-columns: 46px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+  color: var(--energy);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.track-now span.num {
+  text-align: right;
+}
+
+.track-now-line {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--energy), transparent);
+}
+
+.track-now small {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+@keyframes track-pulse {
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--dot) 8%, transparent);
+  }
+}
+
+/* ——— Corrida ——— */
+.sheet-run {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.run-start {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.run-start-btn {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 20px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.run-start-btn:hover {
+  transform: translateY(-2px);
+}
+
+.run-start-btn strong {
+  margin-top: 8px;
+  font-size: 22px;
+}
+
+.run-start-btn small {
+  color: var(--muted);
+}
+
+.run-start-btn.is-run {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.run-start-btn.is-run small {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.run-tip {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.run-week,
+.run-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.run-stat {
+  display: grid;
+  gap: 2px;
+  padding: 14px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.run-stat small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.run-stat strong {
+  font-size: 22px;
+}
+
+.run-stat strong span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.run-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.run-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.run-item:hover {
+  background: var(--surface-soft);
+}
+
+.run-item-main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.run-item-main small {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.run-item-main strong {
+  font-size: 22px;
+}
+
+.route-sketch {
+  flex-shrink: 0;
+  width: 96px;
+  height: 64px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.route-sketch-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.route-sketch-start {
+  fill: var(--ink);
+}
+
+.route-sketch-end {
+  fill: var(--primary);
+  stroke: var(--surface-soft);
+  stroke-width: 2;
+}
+
+.route-map {
+  width: 100%;
+  height: 340px;
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+}
+
+/* OpenStreetMap só tem o mapa claro: no tema escuro, inverte e tira a saturação. */
+:root[data-theme='dark'] .route-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system'] .route-map .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.35);
+  }
+}
+
+.route-map .leaflet-control-attribution {
+  font-size: 10px;
+}
+
+.run-live-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.run-live-head .eyebrow {
+  margin: 0;
+}
+
+.gps-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--surface-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gps-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+
+.gps-pill.is-ok .gps-dot {
+  background: var(--success);
+}
+
+.gps-pill.is-denied .gps-dot,
+.gps-pill.is-unavailable .gps-dot {
+  background: var(--danger);
+}
+
+.gps-pill.is-searching .gps-dot {
+  animation: track-blink 1s ease-in-out infinite;
+}
+
+@keyframes track-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.run-notice {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+}
+
+.run-notice.is-error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.run-distance {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.run-distance strong {
+  font-size: clamp(72px, 18vw, 120px);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+.run-distance span {
+  color: var(--primary);
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.run-controls {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin: 4px 0 18px;
+}
+
+.run-ctrl {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  width: 92px;
+  height: 92px;
+  border: 0;
+  border-radius: 50%;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: var(--shadow-float);
+  cursor: pointer;
+}
+
+.run-ctrl.is-pause,
+.run-ctrl.is-go {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.run-ctrl.is-stop {
+  background: var(--ink);
+  color: var(--canvas);
+}
+
+.run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.run-note {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.icon.flip {
+  transform: scaleX(-1);
+}
+
+.splits {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.splits li {
+  display: grid;
+  grid-template-columns: 52px 1fr 64px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.splits li > span:first-child {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.split-bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-soft);
+}
+
+.split-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--split-color, var(--primary)) 60%, transparent);
+}
+
+.splits li.is-best .split-bar span {
+  background: var(--split-color, var(--primary));
+}
+
+.splits strong {
+  text-align: right;
+}
+
+.share-preview {
+  display: block;
+  width: min(100%, 360px);
+  margin: 0 auto;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-float);
+}
+
+@media (max-width: 760px) {
+  .run-week,
+  .run-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .route-map {
+    height: 280px;
+  }
+
+  .run-ctrl {
+    width: 80px;
+    height: 80px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-step.is-now .track-dot,
+  .gps-pill.is-searching .gps-dot {
+    animation: none;
+  }
+}

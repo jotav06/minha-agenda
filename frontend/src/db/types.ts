@@ -89,6 +89,33 @@ export interface LogRecord {
   note?: string;
 }
 
+/** Corrida ou caminhada gravada pelo GPS do aparelho. */
+export interface RunRecord {
+  type: 'run';
+  id: string;
+  date: ISODate;
+  /** Início, em ISO 8601, com hora. */
+  startedAt: string;
+  kind: 'run' | 'walk';
+  /** Metros percorridos. */
+  distance: number;
+  /** Segundos em movimento (sem as pausas). */
+  duration: number;
+  /** Segundos do início ao fim, com as pausas. */
+  elapsed: number;
+  /** Estimativa a partir do peso e da distância. */
+  calories: number;
+  /** Subida acumulada em metros, quando o aparelho informa a altitude. */
+  elevationGain?: number;
+  /** Trajeto no formato "encoded polyline" (precisão 5), compacto para sincronizar. */
+  route: string;
+  /** Segundos de cada quilômetro completo. */
+  splits: number[];
+  /** Área para a qual a corrida conta. */
+  areaId?: string;
+  note?: string;
+}
+
 export type EventCategory = 'Pessoal' | 'Faculdade' | 'Trabalho' | 'Outro';
 
 export interface EventRecord {
@@ -107,7 +134,8 @@ export type AgendaRecord =
   | FlashcardRecord
   | CollegeTaskRecord
   | EventRecord
-  | LogRecord;
+  | LogRecord
+  | RunRecord;
 
 export type RecordType = AgendaRecord['type'];
 export type RecordOf<T extends RecordType> = Extract<AgendaRecord, { type: T }>;
@@ -120,7 +148,8 @@ export const RECORD_TYPES = [
   'flashcard',
   'collegeTask',
   'event',
-  'log'
+  'log',
+  'run'
 ] as const satisfies readonly RecordType[];
 
 export interface Goals {
@@ -133,8 +162,11 @@ export interface Goals {
 /** Áreas prontas, com telas próprias; o `id` é a chave antiga em `Goals`. */
 export type BuiltinAreaId = keyof Goals;
 
-/** Como a meta semanal é contada: dias com atividade ou minutos somados. */
-export type AreaMeasure = 'days' | 'minutes';
+/** Como a meta semanal é contada: dias com atividade, minutos ou quilômetros somados. */
+export type AreaMeasure = 'days' | 'minutes' | 'km';
+
+/** Cores das áreas; cada tema define o tom de cada uma (`--area-<cor>`). */
+export type AreaColor = 'lime' | 'orange' | 'sky' | 'violet' | 'pink' | 'teal' | 'amber' | 'coral';
 
 /** Algo que a pessoa quer acompanhar na semana, com uma meta. */
 export interface Area {
@@ -143,6 +175,8 @@ export interface Area {
   icon: string;
   measure: AreaMeasure;
   goal: number;
+  /** Sem cor salva, vale a da posição na lista. */
+  color?: AreaColor;
 }
 
 export interface CnhPlan {

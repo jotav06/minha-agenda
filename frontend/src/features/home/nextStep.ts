@@ -78,6 +78,10 @@ function missing(area: Area, n: number): string {
   if (area.id === 'workouts')
     return `${left(n)} ${n === 1 ? 'treino' : 'treinos'} pra bater a meta da semana.`;
   if (area.measure === 'minutes') return `${left(n)} min de ${area.name} pra meta da semana.`;
+  if (area.measure === 'km') {
+    const km = Math.round(n * 10) / 10;
+    return `${km <= 1 ? 'Falta' : 'Faltam'} ${km.toLocaleString('pt-BR')} km de ${area.name} pra meta da semana.`;
+  }
   return `${left(n)} ${n === 1 ? 'dia' : 'dias'} de ${area.name} pra fechar a semana.`;
 }
 

@@ -7,12 +7,21 @@ import { addDays, formatDate, today, weekStart } from '../../lib/dates';
 import { lastSevenDays, percent } from '../../lib/stats';
 import { activityCounts, heatmapWeeks, streak } from '../../lib/streak';
 import { AreasEditor } from '../areas/AreasEditor';
-import { areaProgress, unitOf, useAreas } from '../../lib/areas';
+import { RunProgress } from '../run/RunProgress';
+import {
+  areaColors,
+  areaProgress,
+  colorVar,
+  formatAmount,
+  unitOf,
+  useAreas
+} from '../../lib/areas';
 
 export function ProgressPage() {
   const records = useAllRecords() ?? [];
   const { areas } = useAreas();
   const week = weekStart();
+  const colors = areaColors(areas);
   const days = lastSevenDays(records);
   const s = streak(records);
 
@@ -45,22 +54,25 @@ export function ProgressPage() {
           <div className="rings">
             {areas.map(area => {
               const value = areaProgress(area, records, week);
-              const delta = value - areaProgress(area, records, addDays(week, -7));
+              const delta =
+                Math.round((value - areaProgress(area, records, addDays(week, -7))) * 10) / 10;
               const unit = unitOf(area);
+              const color = colors.get(area.id);
               return (
                 <div className="ring-item" key={area.id}>
                   <Ring
                     value={percent(value, area.goal)}
-                    label={`${area.name}: ${String(value)} de ${String(area.goal)} ${unit}`}
+                    color={color && colorVar(color)}
+                    label={`${area.name}: ${formatAmount(area, value)} de ${String(area.goal)} ${unit}`}
                   />
                   <strong>{area.name}</strong>
                   <span className="muted">
-                    {value}/{area.goal} {unit}
+                    {formatAmount(area, value)}/{area.goal} {unit}
                   </span>
                   <span className={`delta${delta > 0 ? ' up' : delta < 0 ? ' down' : ''}`}>
                     {delta === 0
                       ? 'igual à semana passada'
-                      : `${delta > 0 ? '+' : ''}${String(delta)} vs semana passada`}
+                      : `${delta > 0 ? '+' : ''}${formatAmount(area, delta)} vs semana passada`}
                   </span>
                 </div>
               );
@@ -83,6 +95,8 @@ export function ProgressPage() {
           />
         </div>
       </Card>
+
+      <RunProgress records={records} />
 
       <div className="grid-2">
         <Card title="Sua consistência">

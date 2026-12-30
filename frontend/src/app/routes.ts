@@ -8,6 +8,7 @@ export const ROUTES = [
   { id: 'estudar', label: 'Estudar', icon: 'book' },
   { id: 'mais', label: 'Mais', icon: 'grid' },
   // Telas abertas a partir do "Mais":
+  { id: 'corrida', label: 'Corrida', icon: 'run' },
   { id: 'treinos', label: 'Treinos', icon: 'dumbbell' },
   { id: 'estudos', label: 'Diário', icon: 'book' },
   { id: 'dados', label: 'Seus dados', icon: 'database' }
@@ -19,7 +20,13 @@ export type RouteId = (typeof ROUTES)[number]['id'];
 export const MAIN_ROUTES: RouteId[] = ['inicio', 'agenda', 'progresso', 'estudar'];
 
 /** Telas que ficam dentro do "Mais": a navegação destaca o "Mais" nelas. */
-const UNDER_MORE: ReadonlySet<RouteId> = new Set(['mais', 'treinos', 'estudos', 'dados']);
+const UNDER_MORE: ReadonlySet<RouteId> = new Set([
+  'mais',
+  'corrida',
+  'treinos',
+  'estudos',
+  'dados'
+]);
 export const navSection = (route: RouteId): RouteId => (UNDER_MORE.has(route) ? 'mais' : route);
 
 /** Endereços das versões anteriores que continuam funcionando. */

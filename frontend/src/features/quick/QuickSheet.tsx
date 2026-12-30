@@ -137,6 +137,16 @@ export function QuickSheet({
             <Icon name="close" />
           </button>
         </header>
+        <a className="sheet-run" href="#/corrida" onClick={onClose}>
+          <span className="quick-icon">
+            <Icon name="run" />
+          </span>
+          <span className="menu-text">
+            <strong>Iniciar corrida ou caminhada</strong>
+            <small>Grava o trajeto com o GPS</small>
+          </span>
+          <Icon name="chevron" size={18} className="menu-chevron" />
+        </a>
         <div
           className="sheet-tabs"
           role="tablist"

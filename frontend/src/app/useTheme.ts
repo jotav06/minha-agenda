@@ -10,5 +10,11 @@ export function useThemeSync() {
   const theme = useSetting('theme') ?? DEFAULT_THEME;
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    // Lido pelo index.html antes do app carregar (abertura já na cor certa).
+    try {
+      localStorage.setItem('minha-agenda:tema', theme);
+    } catch {
+      // Sem armazenamento: só a abertura usa o tema padrão.
+    }
   }, [theme]);
 }

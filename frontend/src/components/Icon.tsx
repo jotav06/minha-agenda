@@ -104,7 +104,36 @@ const PATHS = {
   ),
   code: <path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15" />,
   leaf: <path d="M5 19c0-8 5-13.5 14.5-14-.5 9.5-6 14.5-14 14.5zM5 19l7-7" />,
-  bell: <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />
+  bell: <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />,
+  run: (
+    <>
+      <circle cx="14.5" cy="4.5" r="1.8" />
+      <path d="m8 20.5 3-5.5 3 2.5V21M6 11l3.5-3.5 4 1 2.5 3.5h3M13.5 8.5 11 15" />
+    </>
+  ),
+  walk: (
+    <>
+      <circle cx="13" cy="4.5" r="1.8" />
+      <path d="m9.5 21 2.5-6 2.5 2v4M12 15l1-7-3.5 2-1 3.5M13 8l2 3.5 2.5 1" />
+    </>
+  ),
+  pause: <path d="M8.5 5.5v13M15.5 5.5v13" />,
+  stop: <rect x="6" y="6" width="12" height="12" rx="2.5" />,
+  route: (
+    <>
+      <circle cx="6" cy="18" r="2" />
+      <circle cx="18" cy="6" r="2" />
+      <path d="M8 18h7.5a3 3 0 0 0 0-6h-7a3 3 0 0 1 0-6H16" />
+    </>
+  ),
+  palette: (
+    <>
+      <path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6 0-.9.7-1.6 1.7-1.6h2.2a3.8 3.8 0 0 0 3.8-3.8c0-4-3.8-7.3-8.5-7.3z" />
+      <circle cx="8" cy="11" r="1" />
+      <circle cx="11" cy="7.5" r="1" />
+      <circle cx="15.5" cy="8" r="1" />
+    </>
+  )
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;
