@@ -107,21 +107,71 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
     await go('estudar');
-    await screen.findByRole('button', { name: 'Começar simulado' }, { timeout: 5000 });
-    await user.selectOptions(await screen.findByLabelText('Quantidade'), '5');
-    for (let i = 0; i < 5; i++) {
-      const choices = await screen.findAllByRole('button', { name: /.+/, description: '' });
-      const option = choices.find(b => b.classList.contains('quiz-choice'));
+    await user.click(await screen.findByRole('button', { name: /Rápido/ }, { timeout: 5000 }));
+    const runner = await screen.findByRole('dialog', { name: 'Simulado da CNH' });
+    for (let i = 0; i < 10; i++) {
+      const [option] = runner.querySelectorAll<HTMLButtonElement>('.quiz-choice');
       if (!option) throw new Error('sem alternativas');
       await user.click(option);
-      await user.click(screen.getByRole('button', { name: i === 4 ? 'Ver resultado' : 'Próxima' }));
+      await user.click(
+        within(runner).getByRole('button', { name: i === 9 ? 'Ver resultado' : 'Próxima' })
+      );
     }
     expect(await screen.findByText(/Resultado salvo/)).toBeInTheDocument();
     const [saved] = await db.records.toArray();
-    expect(saved).toMatchObject({ type: 'study', area: 'CNH', questions: 5 });
+    expect(saved).toMatchObject({ type: 'study', area: 'CNH', questions: 10 });
     expect(
       saved?.type === 'study' && saved.cnhMistakeIds?.every(id => String(id).startsWith('BNQ-'))
     ).toBe(true);
+  });
+});
+
+describe('Treino guiado', () => {
+  it('marca séries do treino de hoje e inicia o descanso', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-28T10:00:00')); // segunda-feira
+    try {
+      const user = userEvent.setup();
+      render(<App />);
+      await go('treinos');
+      await user.click(
+        await screen.findByRole('button', { name: 'Flexão nos pegadores: série 1 de 3' })
+      );
+      await user.click(screen.getByRole('button', { name: 'Flexão nos pegadores: série 2 de 3' }));
+      expect(await screen.findByRole('timer', { name: 'Descanso' })).toBeInTheDocument();
+      await waitFor(async () =>
+        expect(await db.records.get('treino:2026-12-28:flexao-nos-pegadores')).toMatchObject({
+          sets: 2,
+          reps: '6–10'
+        })
+      );
+      // Tocar de novo numa série feita desfaz até ela.
+      await user.click(screen.getByRole('button', { name: 'Flexão nos pegadores: série 1 de 3' }));
+      await waitFor(async () =>
+        expect(await db.records.get('treino:2026-12-28:flexao-nos-pegadores')).toBeUndefined()
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('Excluir', () => {
+  it('exclui na hora e permite desfazer pelo aviso', async () => {
+    await saveRecord({
+      id: 'p1',
+      type: 'physical',
+      date: '2026-12-01',
+      weight: 80,
+      waist: null
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await go('mais');
+    await user.click(await screen.findByRole('button', { name: /Excluir a medida/ }));
+    await waitFor(async () => expect(await db.records.count()).toBe(0));
+    await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
+    await waitFor(async () => expect(await db.records.get('p1')).toMatchObject({ weight: 80 }));
   });
 });
 

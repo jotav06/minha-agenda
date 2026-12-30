@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AgendaRecord, FlashcardRecord } from '../db/types';
-import { dashboardMetrics } from './home/metrics';
+import { upcoming } from './home/metrics';
 import { monthEntries } from './schedule/entries';
 import {
   cleanDay,
@@ -82,14 +82,13 @@ describe('calendário', () => {
   });
 });
 
-describe('painel', () => {
-  it('calcula as métricas configuráveis', () => {
-    expect(dashboardMetrics(records, '2027-01-01')).toEqual({
-      workouts: 0,
-      minutes: 25,
-      upcoming: 2,
-      lastWeight: 78.5
-    });
+describe('próximos compromissos', () => {
+  it('lista compromissos e prazos pendentes das próximas duas semanas', () => {
+    expect(upcoming(records, '2027-01-01').map(u => [u.date, u.title, u.kind])).toEqual([
+      ['2027-01-05', 'Trabalho', 'deadline'],
+      ['2027-01-15', 'Consulta', 'event']
+    ]);
+    expect(upcoming(records, '2027-01-01', 7).map(u => u.title)).toEqual(['Trabalho']);
   });
 });
 

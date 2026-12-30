@@ -84,7 +84,13 @@ const PATHS = {
   car: (
     <path d="M5 16.5V12l1.8-4.6A2 2 0 0 1 8.7 6h6.6a2 2 0 0 1 1.9 1.4L19 12v4.5M5 16.5h14M5 16.5V19M19 16.5V19M5 12h14M8 14.25h.01M16 14.25h.01" />
   ),
-  chevron: <path d="m9.5 6 6 6-6 6" />
+  chevron: <path d="m9.5 6 6 6-6 6" />,
+  trash: <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" />,
+  flame: (
+    <path d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.3 2.4-5 3.4-8.4.4 1.6 1.3 2.6 2.4 3.2C12.4 7.4 13.8 5 13.5 3c3 2.4 4.5 6.4 4.5 10.4C18 18.6 15.6 21 12 21z" />
+  ),
+  play: <path d="M8 5.5v13l10.5-6.5z" />,
+  skip: <path d="M6 5.5v13l9-6.5zM18 5.5v13" />
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

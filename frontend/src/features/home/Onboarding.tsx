@@ -6,15 +6,8 @@ import type { Goals } from '../../db/types';
 import { today, WEEKDAYS } from '../../lib/dates';
 import { DEFAULT_GOALS } from '../../lib/stats';
 import { hrefFor } from '../../app/routes';
+import { GoalSteppers } from '../progress/GoalSteppers';
 import { DEFAULT_ROUTINE } from '../schedule/routine';
-
-const GOAL_FIELDS: { key: keyof Goals; label: string; unit: string; step: number; max: number }[] =
-  [
-    { key: 'workouts', label: 'Treinos', unit: 'por semana', step: 1, max: 7 },
-    { key: 'english', label: 'Inglês', unit: 'dias por semana', step: 1, max: 7 },
-    { key: 'college', label: 'Faculdade', unit: 'min por semana', step: 30, max: 2400 },
-    { key: 'cnh', label: 'CNH', unit: 'min por semana', step: 30, max: 2400 }
-  ];
 
 const HIGHLIGHTS: [IconName, string][] = [
   ['target', 'Um próximo passo claro, na hora certa'],
@@ -34,8 +27,6 @@ export function Onboarding() {
     if (goTo) location.hash = hrefFor(goTo);
   };
   const skip = () => void saveSetting('onboarding', { done: true, date: today() });
-  const change = (key: keyof Goals, delta: number, max: number) =>
-    setGoals(g => ({ ...g, [key]: Math.min(max, Math.max(0, g[key] + delta)) }));
 
   return (
     <section className="onboarding card" aria-labelledby="onboarding-title">
@@ -66,35 +57,7 @@ export function Onboarding() {
         <>
           <h2 id="onboarding-title">Quais são suas metas?</h2>
           <p className="muted">Comece leve: dá pra subir quando virar hábito.</p>
-          <div className="goal-steppers">
-            {GOAL_FIELDS.map(({ key, label, unit, step: delta, max }) => (
-              <div className="goal-stepper" key={key}>
-                <div>
-                  <strong>{label}</strong>
-                  <small>{unit}</small>
-                </div>
-                <div className="stepper">
-                  <button
-                    type="button"
-                    aria-label={`Menos ${label}`}
-                    onClick={() => change(key, -delta, max)}
-                  >
-                    −
-                  </button>
-                  <output aria-live="polite" aria-label={`${label} ${unit}`}>
-                    {goals[key]}
-                  </output>
-                  <button
-                    type="button"
-                    aria-label={`Mais ${label}`}
-                    onClick={() => change(key, delta, max)}
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <GoalSteppers goals={goals} onChange={setGoals} />
         </>
       )}
 

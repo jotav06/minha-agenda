@@ -1,6 +1,6 @@
 import type { SubmitEvent } from 'react';
-import { Button, Card, DeleteButton, EmptyState, Field } from '../../components/ui';
-import { deleteRecord, newId, saveRecord, useRecords } from '../../db/repository';
+import { Button, Card, Collapsible, DeleteButton, EmptyState, Field } from '../../components/ui';
+import { newId, saveRecord, useRecords } from '../../db/repository';
 import { readForm } from '../../lib/forms';
 import { formatDate, today } from '../../lib/dates';
 
@@ -25,23 +25,6 @@ export function Physical() {
 
   return (
     <Card title="Peso e medidas">
-      <form className="form" onSubmit={e => void submit(e)}>
-        <div className="form-row">
-          <Field label="Data">
-            <input type="date" name="date" required defaultValue={today()} />
-          </Field>
-          <Field label="Peso (kg)">
-            <input type="number" name="weight" step="0.1" min={1} max={500} required />
-          </Field>
-          <Field label="Cintura (cm)">
-            <input type="number" name="waist" step="0.1" min={1} max={300} />
-          </Field>
-        </div>
-        <Field label="Observação">
-          <input name="note" maxLength={160} />
-        </Field>
-        <Button type="submit">Anotar medida</Button>
-      </form>
       <div className="subheading">
         {rows.length === 0 ? (
           <EmptyState icon="trending">
@@ -57,11 +40,32 @@ export function Physical() {
                   </strong>
                   {r.waist !== null && <span className="muted">Cintura {r.waist} cm</span>}
                 </div>
-                <DeleteButton onConfirm={() => void deleteRecord(r.id)} />
+                <DeleteButton record={r} label={`a medida de ${formatDate(r.date)}`} />
               </li>
             ))}
           </ul>
         )}
+      </div>
+      <div className="subheading">
+        <Collapsible summary="Anotar medida">
+          <form className="form" onSubmit={e => void submit(e)}>
+            <div className="form-row">
+              <Field label="Data">
+                <input type="date" name="date" required defaultValue={today()} />
+              </Field>
+              <Field label="Peso (kg)">
+                <input type="number" name="weight" step="0.1" min={1} max={500} required />
+              </Field>
+              <Field label="Cintura (cm)">
+                <input type="number" name="waist" step="0.1" min={1} max={300} />
+              </Field>
+            </div>
+            <Field label="Observação">
+              <input name="note" maxLength={160} />
+            </Field>
+            <Button type="submit">Anotar medida</Button>
+          </form>
+        </Collapsible>
       </div>
     </Card>
   );

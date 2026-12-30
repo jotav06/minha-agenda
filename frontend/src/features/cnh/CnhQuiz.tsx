@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Button, Card, EmptyState, Field, Status } from '../../components/ui';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon, type IconName } from '../../components/Icon';
+import { Button, Card, Chips, ProgressBar, Status } from '../../components/ui';
 import { deleteSetting, newId, saveRecord, useAllRecords } from '../../db/repository';
-import type { AgendaRecord } from '../../db/types';
 import { today } from '../../lib/dates';
 import {
   BANK_SOURCE,
@@ -17,18 +17,49 @@ import {
 
 const CREDITS_URL =
   'https://github.com/jotav06/minha-agenda/blob/main/frontend/public/assets/placas/CREDITOS.md';
+/** Na prova teórica são 30 questões e a aprovação exige 21 acertos (70%). */
+const EXAM_SIZE = 30;
+const PASS_RATIO = 0.7;
 
-const SIZES = [
-  [5, '5 questões'],
-  [10, '10 questões'],
-  [20, '20 questões'],
-  [30, '30 questões (como na prova)'],
-  [1000, 'Todas']
-] as const;
+interface Preset {
+  id: string;
+  title: string;
+  detail: string;
+  icon: IconName;
+  mode: QuizMode;
+  size: number;
+}
+
+const PRESETS: Preset[] = [
+  { id: 'rapido', title: 'Rápido', detail: '10 questões', icon: 'clock', mode: 'all', size: 10 },
+  {
+    id: 'prova',
+    title: 'Como na prova',
+    detail: '30 questões · passa com 21',
+    icon: 'target',
+    mode: 'all',
+    size: EXAM_SIZE
+  },
+  {
+    id: 'placas',
+    title: 'Só placas',
+    detail: '10 com placa real',
+    icon: 'car',
+    mode: 'signs',
+    size: 10
+  },
+  { id: 'erros', title: 'Refazer erros', detail: '', icon: 'sync', mode: 'mistakes', size: 20 }
+];
 
 interface Answer {
   question: Question;
   choice: number;
+}
+
+interface Session {
+  questions: Question[];
+  category: string;
+  exam: boolean;
 }
 
 /** Banco oficial, baixado (e guardado no cache offline) ao abrir o simulado. */
@@ -51,157 +82,81 @@ function useOfficialBank() {
 }
 
 export function CnhQuiz() {
-  const records = useAllRecords();
+  const records = useAllRecords() ?? [];
   const { bank, error } = useOfficialBank();
-  const [mode, setMode] = useState<QuizMode>('all');
   const [category, setCategory] = useState('all');
-  const [size, setSize] = useState(10);
-  const [quiz, setQuiz] = useState<Question[] | null>(null);
-  const [answers, setAnswers] = useState<Answer[]>([]);
-  const [locked, setLocked] = useState<number | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const categories = useMemo(() => [...new Set((bank ?? []).map(q => q.category))], [bank]);
+  const stats = statsByCategory(records);
+  const accuracy = new Map(
+    stats.map(s => [s.category, Math.round((s.correct / Math.max(1, s.questions)) * 100)])
+  );
+  const missed = missedQuestionIds(records);
+  const missedCount = (bank ?? []).filter(
+    q => missed.has(q.id) && (category === 'all' || q.category === category)
+  ).length;
 
-  function start(options = { mode, category, size }, source: AgendaRecord[] = records ?? []) {
+  function start(preset: Preset) {
     if (!bank) return;
-    setQuiz(buildQuiz(bank, { ...options, missed: missedQuestionIds(source) }));
-    setAnswers([]);
-    setLocked(null);
-  }
-
-  async function finish(final: Answer[]) {
-    const breakdown: Record<string, { questions: number; correct: number }> = {};
-    for (const { question, choice } of final) {
-      const entry = (breakdown[question.category] ??= { questions: 0, correct: 0 });
-      entry.questions++;
-      if (choice === question.correct) entry.correct++;
-    }
-    const correct = final.filter(a => a.choice === a.question.correct).length;
-    await saveRecord({
-      id: newId(),
-      type: 'study',
-      date: today(),
-      area: 'CNH',
-      topic: SIMULATION_PREFIX + (category === 'all' ? 'Geral' : category),
-      minutes: Math.max(1, final.length),
-      questions: final.length,
-      correct,
-      notes: BANK_SOURCE,
-      cnhBreakdown: breakdown,
-      cnhMistakeIds: final.filter(a => a.choice !== a.question.correct).map(a => a.question.id)
+    setSession({
+      questions: buildQuiz(bank, { category, mode: preset.mode, size: preset.size, missed }),
+      category,
+      exam: preset.id === 'prova'
     });
   }
-
-  const current = quiz?.[answers.length];
-  const score = answers.filter(a => a.choice === a.question.correct).length;
-  const stats = statsByCategory(records ?? []);
-
-  function choose(index: number) {
-    if (!current || locked !== null) return;
-    setLocked(index);
-  }
-
-  async function next() {
-    if (!current || locked === null) return;
-    const updated = [...answers, { question: current, choice: locked }];
-    setAnswers(updated);
-    setLocked(null);
-    if (updated.length === quiz.length) await finish(updated);
-  }
-
-  const update = (patch: Partial<{ mode: QuizMode; category: string; size: number }>) => {
-    const options = { mode, category, size, ...patch };
-    setMode(options.mode);
-    setCategory(options.category);
-    setSize(options.size);
-    start(options);
-  };
 
   return (
     <Card title="Simulado da CNH" className="span-2">
       <p className="muted">
         {bank ? `${String(bank.length)} questões` : 'Questões'} oficiais do Banco Nacional de
-        Questões (Senatran), com as placas de verdade. Escolha o assunto e bora treinar.
+        Questões (Senatran), com as placas de verdade e o comentário de cada resposta.
       </p>
-      <div className="form-row">
-        <Field label="Modo">
-          <select value={mode} onChange={e => update({ mode: e.target.value as QuizMode })}>
-            <option value="all">Todas as questões</option>
-            <option value="signs">Só com placas</option>
-            <option value="mistakes">Refazer as que errei</option>
-          </select>
-        </Field>
-        <Field label="Assunto">
-          <select value={category} onChange={e => update({ category: e.target.value })}>
-            <option value="all">Todos os assuntos</option>
-            {categories.map(c => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Quantidade">
-          <select value={size} onChange={e => update({ size: Number(e.target.value) })}>
-            {SIZES.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
 
-      <div className="quiz">
-        {error && (
-          <Status>Não deu pra carregar as questões. Confira a conexão e abra de novo.</Status>
-        )}
-        {!bank && !error && <p className="muted">Carregando questões…</p>}
-        {bank && quiz === null && <Button onClick={() => start()}>Começar simulado</Button>}
-        {quiz?.length === 0 && (
-          <EmptyState>
-            Nada por aqui. Troque o filtro ou faça um simulado: as que você errar aparecem em
-            &ldquo;Refazer as que errei&rdquo;.
-          </EmptyState>
-        )}
-        {quiz && current && (
-          <QuestionView
-            key={current.id}
-            question={current}
-            position={`Questão ${String(answers.length + 1)} de ${String(quiz.length)} · ${String(score)} ${score === 1 ? 'acerto' : 'acertos'}`}
-            locked={locked}
-            onChoose={choose}
-            onNext={() => void next()}
-            isLast={answers.length === quiz.length - 1}
+      {error && (
+        <Status>Não deu pra carregar as questões. Confira a conexão e abra de novo.</Status>
+      )}
+      {!bank && !error && <p className="muted">Carregando questões…</p>}
+
+      {bank && (
+        <>
+          <h4 className="subheading">Assunto</h4>
+          <Chips
+            label="Assunto"
+            value={category}
+            onChange={setCategory}
+            options={[
+              ['all', 'Todos'],
+              ...categories.map(
+                c => [c, accuracy.has(c) ? `${c} · ${String(accuracy.get(c))}%` : c] as const
+              )
+            ]}
           />
-        )}
-        {quiz && quiz.length > 0 && !current && (
-          <div>
-            <h4>
-              {resultTitle(score, quiz.length)} {score}/{quiz.length} (
-              {Math.round((score / quiz.length) * 100)}%)
-            </h4>
-            <Status>Resultado salvo no seu diário de estudos.</Status>
-            {answers.some(a => a.choice !== a.question.correct) && (
-              <>
-                <h4 className="subheading">Pra revisar</h4>
-                <ul className="list">
-                  {answers
-                    .filter(a => a.choice !== a.question.correct)
-                    .map(({ question }) => (
-                      <li key={question.id}>
-                        <div className="list-main">
-                          <strong>{question.q}</strong>
-                          <span className="muted">Resposta: {question.a[question.correct]}</span>
-                        </div>
-                      </li>
-                    ))}
-                </ul>
-              </>
-            )}
-            <Button className="subheading" onClick={() => start()}>
-              Fazer outro
-            </Button>
+          <h4 className="subheading">Como você quer treinar?</h4>
+          <div className="preset-grid">
+            {PRESETS.map(p => (
+              <button
+                key={p.id}
+                type="button"
+                className="preset"
+                disabled={p.mode === 'mistakes' && missedCount === 0}
+                onClick={() => start(p)}
+              >
+                <span className="quick-icon">
+                  <Icon name={p.icon} />
+                </span>
+                <strong>{p.title}</strong>
+                <small>
+                  {p.mode !== 'mistakes'
+                    ? p.detail
+                    : missedCount === 0
+                      ? 'Nenhum erro pra revisar'
+                      : `${String(missedCount)} pra revisar`}
+                </small>
+              </button>
+            ))}
           </div>
-        )}
-      </div>
+        </>
+      )}
 
       <div className="grid-2 subheading">
         <div>
@@ -209,16 +164,27 @@ export function CnhQuiz() {
           {stats.length === 0 ? (
             <p className="muted">Faça um simulado e seu desempenho aparece aqui.</p>
           ) : (
-            <ul className="list">
-              {stats.map(s => (
-                <li key={s.category}>
-                  <span>{s.category}</span>
-                  <span className="pill">
-                    {Math.round((s.correct / Math.max(1, s.questions)) * 100)}% · {s.attempts}{' '}
-                    simulado(s)
-                  </span>
-                </li>
-              ))}
+            <ul className="module-stats">
+              {stats.map(s => {
+                const pct = Math.round((s.correct / Math.max(1, s.questions)) * 100);
+                return (
+                  <li key={s.category}>
+                    <div className="module-stats-head">
+                      <span>{s.category}</span>
+                      <strong>{pct}%</strong>
+                    </div>
+                    <ProgressBar
+                      value={pct}
+                      goal={100}
+                      label={`${s.category}: ${String(pct)}% de acertos`}
+                    />
+                    <small className="muted">
+                      {s.questions} questões em {s.attempts}{' '}
+                      {s.attempts === 1 ? 'simulado' : 'simulados'}
+                    </small>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -226,8 +192,7 @@ export function CnhQuiz() {
           <h4>De onde vêm as questões</h4>
           <p className="muted">
             Banco Nacional de Questões, versão 1.0 (CNH do Brasil · Ministério dos Transportes ·
-            Senatran), com o comentário oficial de cada resposta. As placas são do Wikimedia
-            Commons, em domínio público ou CC BY-SA 3.0.{' '}
+            Senatran). As placas são do Wikimedia Commons, em domínio público ou CC BY-SA 3.0.{' '}
             <a href={CREDITS_URL} target="_blank" rel="noopener noreferrer">
               Ver créditos
             </a>
@@ -238,29 +203,162 @@ export function CnhQuiz() {
           </p>
         </div>
       </div>
+
+      {session && (
+        <QuizRunner
+          key={session.questions.map(q => q.id).join()}
+          session={session}
+          onClose={() => setSession(null)}
+          onRetry={questions => setSession({ ...session, questions, exam: false })}
+        />
+      )}
     </Card>
   );
 }
 
+/** Simulado em tela cheia: uma questão por vez, barra de progresso e resultado no fim. */
+function QuizRunner({
+  session,
+  onClose,
+  onRetry
+}: {
+  session: Session;
+  onClose: () => void;
+  onRetry: (questions: Question[]) => void;
+}) {
+  const { questions } = session;
+  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [locked, setLocked] = useState<number | null>(null);
+  const runner = useRef<HTMLDivElement>(null);
+  const current = questions[answers.length];
+  const score = answers.filter(a => a.choice === a.question.correct).length;
+
+  useEffect(() => {
+    document.body.classList.add('sheet-open');
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.classList.remove('sheet-open');
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
+
+  async function next() {
+    if (!current || locked === null) return;
+    const updated = [...answers, { question: current, choice: locked }];
+    setAnswers(updated);
+    setLocked(null);
+    if (runner.current) runner.current.scrollTop = 0;
+    if (updated.length === questions.length) await save(updated, session.category);
+  }
+
+  const position = Math.min(answers.length + 1, questions.length);
+  return (
+    <div
+      ref={runner}
+      className="quiz-runner"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Simulado da CNH"
+    >
+      <header className="quiz-runner-bar">
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Sair do simulado"
+          onClick={onClose}
+        >
+          <Icon name="close" />
+        </button>
+        <div className="quiz-runner-progress">
+          <ProgressBar
+            value={answers.length}
+            goal={Math.max(1, questions.length)}
+            label={`Questão ${String(position)} de ${String(questions.length)}`}
+          />
+        </div>
+        <span className="quiz-runner-count">
+          {position}/{questions.length}
+        </span>
+      </header>
+
+      <div className="quiz-runner-body">
+        {questions.length === 0 && (
+          <div className="quiz-empty">
+            <p>Nada por aqui com esse filtro.</p>
+            <Button onClick={onClose}>Voltar</Button>
+          </div>
+        )}
+        {current && (
+          <QuestionView
+            key={current.id}
+            question={current}
+            locked={locked}
+            onChoose={i => {
+              if (locked === null) setLocked(i);
+            }}
+            onNext={() => void next()}
+            isLast={answers.length === questions.length - 1}
+            score={score}
+          />
+        )}
+        {questions.length > 0 && !current && (
+          <Result answers={answers} exam={session.exam} onClose={onClose} onRetry={onRetry} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+async function save(final: Answer[], category: string) {
+  const breakdown: Record<string, { questions: number; correct: number }> = {};
+  for (const { question, choice } of final) {
+    const entry = (breakdown[question.category] ??= { questions: 0, correct: 0 });
+    entry.questions++;
+    if (choice === question.correct) entry.correct++;
+  }
+  await saveRecord({
+    id: newId(),
+    type: 'study',
+    date: today(),
+    area: 'CNH',
+    topic: SIMULATION_PREFIX + (category === 'all' ? 'Geral' : category),
+    minutes: Math.max(1, final.length),
+    questions: final.length,
+    correct: final.filter(a => a.choice === a.question.correct).length,
+    notes: BANK_SOURCE,
+    cnhBreakdown: breakdown,
+    cnhMistakeIds: final.filter(a => a.choice !== a.question.correct).map(a => a.question.id)
+  });
+}
+
 function QuestionView({
   question,
-  position,
   locked,
   onChoose,
   onNext,
-  isLast
+  isLast,
+  score
 }: {
   question: Question;
-  position: string;
   locked: number | null;
   onChoose: (index: number) => void;
   onNext: () => void;
   isLast: boolean;
+  score: number;
 }) {
   const isCorrect = locked === question.correct;
   return (
-    <div>
-      <p className="muted">{position}</p>
+    <div className="quiz">
+      <p className="quiz-meta">
+        <span className="pill">{question.category}</span>
+        <span className="pill">{DIFFICULTY[question.difficulty] ?? ''}</span>
+        <span className="muted">
+          {score} {score === 1 ? 'acerto' : 'acertos'}
+        </span>
+      </p>
       {question.images.length > 0 && (
         <figure className="quiz-figure">
           {question.images.map((src, i) => (
@@ -268,17 +366,12 @@ function QuestionView({
               key={src}
               src={src}
               alt={`Placa ${question.plates[i] ?? ''}`}
-              loading="lazy"
               width={160}
               height={160}
             />
           ))}
         </figure>
       )}
-      <p className="quiz-meta">
-        <span className="pill">{question.category}</span>
-        <span className="pill">{DIFFICULTY[question.difficulty] ?? ''}</span>
-      </p>
       <h4 className="quiz-question">{question.q}</h4>
       <div className="quiz-choices">
         {question.a.map((option, i) => {
@@ -293,30 +386,94 @@ function QuestionView({
               disabled={locked !== null}
               onClick={() => onChoose(i)}
             >
-              {option}
+              <span className="quiz-letter" aria-hidden="true">
+                {'ABCD'[i]}
+              </span>
+              <span>{option}</span>
             </button>
           );
         })}
       </div>
       {locked !== null && (
-        <div className="quiz-feedback" role="status">
+        <div className={`quiz-feedback ${isCorrect ? 'is-correct' : 'is-wrong'}`} role="status">
           <p>
             <strong>{isCorrect ? 'Isso aí!' : 'Quase.'}</strong> {question.explanation}
             {question.plates.length > 0 && (
               <span className="muted"> (Placa {question.plates.join(' e ')}.)</span>
             )}
           </p>
-          <Button onClick={onNext}>{isLast ? 'Ver resultado' : 'Próxima'}</Button>
+          <Button className="btn-block" onClick={onNext}>
+            {isLast ? 'Ver resultado' : 'Próxima'}
+          </Button>
         </div>
       )}
     </div>
   );
 }
 
-function resultTitle(score: number, total: number): string {
-  const ratio = score / Math.max(1, total);
-  // Na prova teórica, a aprovação exige 70% de acertos.
-  if (ratio >= 0.9) return 'Mandou muito!';
-  if (ratio >= 0.7) return 'Aprovado!';
-  return 'Bora revisar:';
+function Result({
+  answers,
+  exam,
+  onClose,
+  onRetry
+}: {
+  answers: Answer[];
+  exam: boolean;
+  onClose: () => void;
+  onRetry: (questions: Question[]) => void;
+}) {
+  const score = answers.filter(a => a.choice === a.question.correct).length;
+  const total = answers.length;
+  const pct = Math.round((score / Math.max(1, total)) * 100);
+  const passed = score / Math.max(1, total) >= PASS_RATIO;
+  const wrong = answers.filter(a => a.choice !== a.question.correct);
+  const title = pct >= 90 ? 'Mandou muito!' : passed ? 'Aprovado!' : 'Bora revisar';
+  const needed = Math.ceil(total * PASS_RATIO);
+
+  return (
+    <div className="quiz-result">
+      <div className={`result-badge${passed ? ' passed' : ''}`}>
+        <strong>{pct}%</strong>
+        <span>
+          {score}/{total}
+        </span>
+      </div>
+      <h3>{title}</h3>
+      <p className="muted">
+        {!exam
+          ? 'Na prova, a aprovação exige 70% de acertos.'
+          : passed
+            ? `Na prova você passaria: o mínimo é ${String(needed)} de ${String(total)}.`
+            : `Na prova faltariam ${String(needed - score)} acertos pra passar.`}
+      </p>
+      <Status>Resultado salvo no seu diário de estudos.</Status>
+
+      <div className="result-actions">
+        {wrong.length > 0 && (
+          <Button onClick={() => onRetry(wrong.map(a => a.question))}>
+            Refazer as {wrong.length} que errei
+          </Button>
+        )}
+        <Button variant="secondary" onClick={onClose}>
+          Fechar
+        </Button>
+      </div>
+
+      {wrong.length > 0 && (
+        <>
+          <h4 className="subheading">Pra revisar</h4>
+          <ul className="review-list">
+            {wrong.map(({ question, choice }) => (
+              <li key={question.id}>
+                <strong>{question.q}</strong>
+                <span className="review-wrong">Você: {question.a[choice]}</span>
+                <span className="review-right">Certa: {question.a[question.correct]}</span>
+                <small className="muted">{question.explanation}</small>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
 }

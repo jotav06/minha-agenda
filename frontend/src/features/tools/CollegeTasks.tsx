@@ -1,6 +1,6 @@
 import type { SubmitEvent } from 'react';
-import { Button, Card, DeleteButton, EmptyState, Field } from '../../components/ui';
-import { deleteRecord, newId, saveRecord, useRecords } from '../../db/repository';
+import { Button, Card, Collapsible, DeleteButton, EmptyState, Field } from '../../components/ui';
+import { newId, saveRecord, useRecords } from '../../db/repository';
 import { readForm } from '../../lib/forms';
 import { formatDate, today } from '../../lib/dates';
 
@@ -24,20 +24,6 @@ export function CollegeTasks() {
 
   return (
     <Card title="Prazos da faculdade">
-      <form className="form" onSubmit={e => void submit(e)}>
-        <Field label="Atividade">
-          <input name="title" maxLength={120} required />
-        </Field>
-        <div className="form-row">
-          <Field label="Disciplina">
-            <input name="subject" maxLength={100} required />
-          </Field>
-          <Field label="Prazo">
-            <input type="date" name="due" required min={today()} />
-          </Field>
-        </div>
-        <Button type="submit">Adicionar tarefa</Button>
-      </form>
       <div className="subheading">
         {tasks.length === 0 ? (
           <EmptyState icon="calendar">Nenhum prazo por enquanto. Aproveite!</EmptyState>
@@ -55,11 +41,29 @@ export function CollegeTasks() {
                     <strong>{t.title}</strong> · {t.subject} · {formatDate(t.due)}
                   </span>
                 </label>
-                <DeleteButton onConfirm={() => void deleteRecord(t.id)} />
+                <DeleteButton record={t} label={t.title} />
               </li>
             ))}
           </ul>
         )}
+      </div>
+      <div className="subheading">
+        <Collapsible summary="Novo prazo">
+          <form className="form" onSubmit={e => void submit(e)}>
+            <Field label="Atividade">
+              <input name="title" maxLength={120} required />
+            </Field>
+            <div className="form-row">
+              <Field label="Disciplina">
+                <input name="subject" maxLength={100} required />
+              </Field>
+              <Field label="Prazo">
+                <input type="date" name="due" required min={today()} />
+              </Field>
+            </div>
+            <Button type="submit">Adicionar tarefa</Button>
+          </form>
+        </Collapsible>
       </div>
     </Card>
   );

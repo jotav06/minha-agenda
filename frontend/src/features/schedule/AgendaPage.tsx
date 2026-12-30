@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Button, Card, Field, PageHeader } from '../../components/ui';
+import { Button, Card, PageHeader, WeekStrip } from '../../components/ui';
 import { useAllRecords } from '../../db/repository';
-import { WEEKDAYS } from '../../lib/dates';
+import { weekStart } from '../../lib/dates';
 import { MonthCalendar } from './MonthCalendar';
 import { useRoutine } from './routine';
 import { RoutineChecklist } from './RoutineChecklist';
@@ -12,6 +12,13 @@ export function AgendaPage() {
   const { routine, isCustom } = useRoutine();
   const [day, setDay] = useState(() => new Date().getDay());
   const [editing, setEditing] = useState(false);
+  const week = weekStart();
+  // Dias desta semana com alguma atividade da rotina marcada.
+  const markedDays = new Set(
+    records
+      .filter(r => r.type === 'task' && r.id.startsWith(`${week}:`))
+      .map(r => (r.type === 'task' ? r.day : -1))
+  );
 
   return (
     <div className="page">
@@ -27,15 +34,7 @@ export function AgendaPage() {
             )
           }
         >
-          <Field label="Dia da semana">
-            <select value={day} onChange={e => setDay(Number(e.target.value))}>
-              {WEEKDAYS.map((name, i) => (
-                <option key={name} value={i}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <WeekStrip value={day} onChange={setDay} marks={markedDays} />
           {editing ? (
             <RoutineEditor
               key={day}

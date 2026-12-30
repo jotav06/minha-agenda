@@ -1,13 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Card, ProgressBar } from '../../components/ui';
+import { Icon } from '../../components/Icon';
+import { Card, EmptyState, ProgressBar } from '../../components/ui';
 import { db } from '../../db/database';
 import { useAllRecords, useSetting } from '../../db/repository';
-import { greeting, weekStart } from '../../lib/dates';
+import { formatDate, greeting, today, weekStart } from '../../lib/dates';
 import { DEFAULT_GOALS, weeklyCounts } from '../../lib/stats';
+import { streak } from '../../lib/streak';
+import { hrefFor } from '../../app/routes';
 import { IS_DEMO } from '../../app/demo';
 import { useRoutine } from '../schedule/routine';
 import { RoutineChecklist } from '../schedule/RoutineChecklist';
-import { Dashboard } from './Dashboard';
+import { upcoming } from './metrics';
 import { weeklyNudge } from './nextStep';
 import { NextStepCard } from './NextStepCard';
 import { Onboarding } from './Onboarding';
@@ -29,6 +32,8 @@ export function HomePage() {
   const todayIndex = new Date().getDay();
   const counts = weeklyCounts(records, weekStart());
   const todayItems = routine[todayIndex] ?? [];
+  const days = streak(records);
+  const next = upcoming(records).slice(0, 4);
   const stats = [
     ['Treinos', counts.workouts, goals.workouts, ''],
     ['Inglês', counts.english, goals.english, ' dias'],
@@ -47,8 +52,20 @@ export function HomePage() {
   return (
     <div className="page">
       <div className="welcome">
-        <h2>{greeting()}</h2>
-        <p>{weeklyNudge(counts, goals)}</p>
+        <div>
+          <h2>{greeting()}</h2>
+          <p>{weeklyNudge(counts, goals)}</p>
+        </div>
+        {days.current > 0 && (
+          <a
+            className={`streak-chip${days.activeToday ? '' : ' at-risk'}`}
+            href={hrefFor('progresso')}
+            aria-label={`${String(days.current)} dias seguidos. Ver progresso`}
+          >
+            <Icon name="flame" size={18} />
+            {days.current}
+          </a>
+        )}
       </div>
 
       <NextStepCard items={todayItems} records={records} />
@@ -82,7 +99,32 @@ export function HomePage() {
         <Card title="Sua rotina hoje">
           <RoutineChecklist day={todayIndex} items={todayItems} records={records} />
         </Card>
-        <Dashboard records={records} />
+        <Card title="Vem aí">
+          {next.length === 0 ? (
+            <EmptyState icon="calendar">
+              Nada nas próximas duas semanas. Use o + pra anotar um compromisso.
+            </EmptyState>
+          ) : (
+            <ul className="list upcoming">
+              {next.map(u => (
+                <li key={u.id}>
+                  <span className={`upcoming-date${u.date === today() ? ' is-today' : ''}`}>
+                    {u.date === today() ? 'Hoje' : formatDate(u.date)}
+                  </span>
+                  <div className="list-main">
+                    <strong>{u.title}</strong>
+                    <span className="muted">
+                      {u.kind === 'deadline' ? `Prazo · ${u.detail}` : u.detail}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <a className="card-link" href={hrefFor('agenda')}>
+            Ver agenda completa
+          </a>
+        </Card>
       </div>
     </div>
   );
