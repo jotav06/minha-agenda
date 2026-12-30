@@ -140,7 +140,7 @@ e o gerador da demonstração são baixados só quando usados.
 - **Progresso:** dias seguidos e recorde, anéis de meta com comparação com a semana passada,
   gráficos dos últimos 7 dias, mapa de consistência de 15 semanas e metas ajustáveis.
 - **Mais:** treinos, diário de estudos (com filtro por área) e ferramentas recolhíveis:
-  Pomodoro, descanso entre séries, prazos da faculdade, peso e medidas e tema claro/escuro.
+  Pomodoro, descanso entre séries, prazos da faculdade, peso e medidas e tema escuro (padrão), claro ou do sistema.
 - **Excluir sem medo:** a exclusão é imediata, com "Desfazer" no aviso.
 - **Seus dados:** sincronização opcional, backup e restauração em JSON e pedido de
   armazenamento persistente.

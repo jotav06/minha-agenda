@@ -63,8 +63,8 @@ export function App() {
       <header className="app-bar">
         <div className="app-bar-inner">
           <div className="brand">
-            <span className="brand-mark">
-              <Icon name="sparkle" size={18} />
+            <span className="brand-mark" aria-hidden="true">
+              <Icon name="bolt" size={20} />
             </span>
             <div>
               <h1>Minha Agenda</h1>
@@ -94,16 +94,15 @@ export function App() {
             )}
           </div>
         </div>
+        <nav className="top-nav" aria-label="Navegação principal">
+          {[...MAIN_ROUTES, 'mais' as const].map(id => (
+            <a key={id} href={hrefFor(id)} aria-current={id === section ? 'page' : undefined}>
+              <Icon name={iconFor(id)} size={20} />
+              {labelFor(id)}
+            </a>
+          ))}
+        </nav>
       </header>
-
-      <nav className="top-nav" aria-label="Navegação principal">
-        {[...MAIN_ROUTES, 'mais' as const].map(id => (
-          <a key={id} href={hrefFor(id)} aria-current={id === section ? 'page' : undefined}>
-            <Icon name={iconFor(id)} size={18} />
-            {labelFor(id)}
-          </a>
-        ))}
-      </nav>
 
       <main>
         <Suspense fallback={<p className="muted">Carregando…</p>}>

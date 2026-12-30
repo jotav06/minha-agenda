@@ -22,6 +22,7 @@ body {
     Roboto,
     sans-serif;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
@@ -29,7 +30,16 @@ h2,
 h3,
 h4 {
   margin: 0;
-  line-height: 1.25;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Números grandes, alinhados (placar). */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 a {
@@ -58,7 +68,13 @@ textarea {
   padding: 10px 12px;
   border: 1px solid var(--stroke);
   border-radius: var(--radius-sm);
-  background: var(--surface);
+  background: var(--surface-soft);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--primary);
 }
 
 input[type='checkbox'] {
@@ -92,5 +108,5 @@ input[type='file'] {
 
 /* A barra do app fica fixa no topo: rolagens e o foco do teclado param abaixo dela. */
 html {
-  scroll-padding-top: calc(76px + env(safe-area-inset-top));
+  scroll-padding-top: calc(72px + env(safe-area-inset-top));
 }

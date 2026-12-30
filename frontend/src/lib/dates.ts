@@ -49,6 +49,11 @@ export function formatDate(value: ISODate): string {
   return parseISODate(value).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
 }
 
+/** Ex.: "quarta-feira, 30 de dezembro". */
+export function longToday(date: Date = new Date()): string {
+  return date.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
 export function greeting(hour: number = new Date().getHours()): string {
   if (hour < 12) return 'Bom dia!';
   return hour < 18 ? 'Boa tarde!' : 'Boa noite!';
