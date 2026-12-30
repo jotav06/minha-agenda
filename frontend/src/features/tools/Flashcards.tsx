@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
 import { Button, Card, DeleteButton, EmptyState, Field } from '../../components/ui';
-import { deleteRecord, newId, saveRecord, useRecords } from '../../db/repository';
+import { newId, saveRecord, useRecords } from '../../db/repository';
 import { readForm } from '../../lib/forms';
 import type { FlashcardRecord } from '../../db/types';
 import { today } from '../../lib/dates';
@@ -82,7 +82,7 @@ export function Flashcards() {
                 <span className="list-main">
                   {c.front} → {c.back}
                 </span>
-                <DeleteButton onConfirm={() => void deleteRecord(c.id)} />
+                <DeleteButton record={c} label={`o cartão ${c.front}`} />
               </li>
             ))}
           </ul>

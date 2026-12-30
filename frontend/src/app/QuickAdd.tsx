@@ -1,25 +1,19 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { Icon } from '../components/Icon';
+import { showToast } from '../components/toast';
 
 const QuickSheet = lazy(async () => ({
   default: (await import('../features/quick/QuickSheet')).QuickSheet
 }));
 
-/** Botão + (no meio da barra do celular, flutuante no computador) e o aviso de "salvo". */
+/** Botão + (no meio da barra do celular, flutuante no computador). */
 export function QuickAdd() {
   const [open, setOpen] = useState(false);
-  const [toast, setToast] = useState('');
   const close = useCallback(() => setOpen(false), []);
   const saved = useCallback((message: string) => {
     setOpen(false);
-    setToast(message);
+    showToast(message);
   }, []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(''), 3000);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
 
   return (
     <>
@@ -39,13 +33,6 @@ export function QuickAdd() {
           <QuickSheet onClose={close} onSaved={saved} />
         </Suspense>
       )}
-      <div className="toast-region" role="status" aria-live="polite">
-        {toast && (
-          <p className="toast">
-            <Icon name="check" size={18} /> {toast}
-          </p>
-        )}
-      </div>
     </>
   );
 }

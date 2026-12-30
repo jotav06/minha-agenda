@@ -13,7 +13,7 @@ FastAPI opcional sincroniza os dados entre aparelhos.
 [Documentação da API](https://minha-agenda-api-ugzd.onrender.com/docs)
 
 <p align="center">
-  <img src="docs/images/telas.png" alt="Quatro telas do app no celular: Início com as metas da semana, Agenda com a rotina do dia, Progresso com gráficos no tema escuro e um simulado da CNH com uma placa ilustrada" width="100%">
+  <img src="docs/images/telas.png" alt="Quatro telas do app no celular: Hoje com o próximo passo da rotina e as metas da semana, a folha de registro rápido aberta pelo botão +, um simulado da CNH com uma placa real e a correção, e Progresso com gráficos no tema escuro" width="100%">
 </p>
 
 ## Por que este projeto
@@ -34,7 +34,7 @@ restrições reais (hospedagem gratuita, sem domínio próprio, uso no celular s
 - **Dados oficiais com processo reprodutível:** as 1.500 questões do Banco Nacional de
   Questões (Senatran) são extraídas do PDF por um script Python que confere a contagem de cada
   módulo; as placas vêm do Wikimedia Commons com licença e autor registrados.
-- **Qualidade medida:** 75 testes no frontend e 29 no backend, TypeScript strict, mypy strict
+- **Qualidade medida:** 88 testes no frontend e 29 no backend, TypeScript strict, mypy strict
   e Lighthouse 98–100 em todas as categorias.
 
 ## Arquitetura
@@ -61,7 +61,7 @@ flowchart LR
 ## Sincronização entre aparelhos
 
 <p align="center">
-  <img src="docs/images/sincronizacao.gif" alt="Uma atividade marcada no celular aparece marcada no computador logo depois" width="100%">
+  <img src="docs/images/sincronizacao.gif" alt="O próximo passo é concluído no celular e, logo depois, aparece marcado no computador, que passa a mostrar a atividade seguinte" width="100%">
 </p>
 
 ```mermaid
@@ -98,7 +98,7 @@ sequenceDiagram
 
 | Área               | Como                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------- |
-| Testes do frontend | 75 testes (Vitest + Testing Library): regras puras, banco, sincronização e telas          |
+| Testes do frontend | 88 testes (Vitest + Testing Library): regras puras, banco, sincronização e telas          |
 | Testes do backend  | 29 testes (pytest) em SQLite **e** PostgreSQL no CI, mais um teste de modelos × migrações |
 | Tipos              | TypeScript strict com `noUncheckedIndexedAccess`; mypy strict no Python                   |
 | Lint e formatação  | ESLint (typescript-eslint `strictTypeChecked`), Prettier, ruff                            |
@@ -118,25 +118,30 @@ e o gerador da demonstração são baixados só quando usados.
 ## Telas no computador
 
 <p align="center">
-  <img src="docs/images/computador.png" alt="Tela inicial no computador com metas da semana, rotina de hoje e painel" width="100%">
+  <img src="docs/images/computador.png" alt="Tela Hoje no computador com o próximo passo, as metas da semana, a rotina de hoje e o painel" width="100%">
 </p>
 
 ## Funcionalidades
 
 - **Hoje:** o próximo passo da rotina conforme a hora (com botão de concluir), a frase da
-  semana apontando a meta mais perto de ser batida, metas, checklist do dia e painel.
+  semana apontando a meta mais perto de ser batida, sequência de dias, metas, checklist do dia
+  e os próximos compromissos e prazos.
 - **Botão +:** registra treino, estudo, compromisso ou peso numa folha rápida, sem trocar de
   tela.
 - **Primeiro acesso guiado:** três passos para conhecer o app, definir metas e escolher a
   rotina.
-- **Agenda:** rotina semanal editável (adicionar, reordenar e remover atividades por dia) e
-  calendário mensal com compromissos e prazos.
-- **Estudar:** simulados com as questões oficiais da CNH (filtro por módulo, só com placas ou
-  refazer as erradas; alternativas embaralhadas; comentário oficial de cada resposta) e
-  flashcards com revisão espaçada.
-- **Progresso:** gráficos dos últimos 7 dias e metas semanais editáveis.
-- **Mais:** plano e histórico de treinos, diário de estudos, Pomodoro, descanso entre séries,
-  prazos da faculdade, peso e medidas, consistência e tema claro/escuro.
+- **Treino guiado:** o treino de hoje com uma bolinha por série para tocar, descanso
+  cronometrado que começa sozinho e histórico agrupado por dia.
+- **Agenda:** faixa da semana, rotina editável (adicionar, reordenar e remover atividades por
+  dia) e calendário mensal com compromissos e prazos.
+- **Estudar:** simulados com as questões oficiais da CNH em tela cheia (rápido, como na prova,
+  só com placas ou refazer os erros; filtro por módulo; alternativas embaralhadas; comentário
+  oficial de cada resposta; resultado com revisão) e flashcards com revisão espaçada.
+- **Progresso:** dias seguidos e recorde, anéis de meta com comparação com a semana passada,
+  gráficos dos últimos 7 dias, mapa de consistência de 15 semanas e metas ajustáveis.
+- **Mais:** treinos, diário de estudos (com filtro por área) e ferramentas recolhíveis:
+  Pomodoro, descanso entre séries, prazos da faculdade, peso e medidas e tema claro/escuro.
+- **Excluir sem medo:** a exclusão é imediata, com "Desfazer" no aviso.
 - **Seus dados:** sincronização opcional, backup e restauração em JSON e pedido de
   armazenamento persistente.
 - **Modo demonstração:** `?demo` abre o app com seis semanas de uso fictício.

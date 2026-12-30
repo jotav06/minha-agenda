@@ -5,6 +5,7 @@ import { SyncBadge } from '../sync/SyncBadge';
 import { HomePage } from '../features/home/HomePage';
 import { IS_DEMO } from './demo';
 import { DemoBanner } from './DemoBanner';
+import { Toaster } from '../components/Toaster';
 import { QuickAdd } from './QuickAdd';
 import {
   hrefFor,
@@ -133,6 +134,7 @@ export function App() {
         ))}
       </nav>
       <QuickAdd />
+      <Toaster />
 
       <UpdatePrompt />
     </>

@@ -1,6 +1,6 @@
 import { useRef, useState, type SubmitEvent } from 'react';
-import { Button, Card, DeleteButton, EmptyState, Field } from '../../components/ui';
-import { deleteRecord, newId, saveRecord } from '../../db/repository';
+import { Button, Card, Collapsible, DeleteButton, EmptyState, Field } from '../../components/ui';
+import { newId, saveRecord } from '../../db/repository';
 import { readForm } from '../../lib/forms';
 import type { AgendaRecord, EventCategory } from '../../db/types';
 import { daysInMonth, formatDate, parseISODate, today } from '../../lib/dates';
@@ -63,6 +63,8 @@ export function MonthCalendar({ records }: { records: AgendaRecord[] }) {
                 aria-pressed={day === date}
                 onClick={() => {
                   setDate(day);
+                  const details = titleRef.current?.closest('details');
+                  if (details) details.open = true;
                   titleRef.current?.focus();
                 }}
               >
@@ -76,7 +78,7 @@ export function MonthCalendar({ records }: { records: AgendaRecord[] }) {
       <h4 className="subheading">Compromissos e prazos</h4>
       {entries.length === 0 ? (
         <EmptyState icon="calendar">
-          Mês livre por enquanto. Adicione um compromisso abaixo.
+          Mês livre por enquanto. Toque em um dia ou no + pra anotar um compromisso.
         </EmptyState>
       ) : (
         <ul className="list">
@@ -88,31 +90,34 @@ export function MonthCalendar({ records }: { records: AgendaRecord[] }) {
                 </strong>
                 <span className="muted">{e.deletable ? e.detail : `Prazo · ${e.detail}`}</span>
               </div>
-              {e.deletable && <DeleteButton onConfirm={() => void deleteRecord(e.id)} />}
+              {e.deletable && <DeleteButton record={e.source} label={e.title} />}
             </li>
           ))}
         </ul>
       )}
 
-      <form className="form subheading" onSubmit={e => void addEvent(e)}>
-        <h4>Novo compromisso</h4>
-        <div className="form-row">
-          <Field label="Data">
-            <input type="date" required value={date} onChange={e => setDate(e.target.value)} />
-          </Field>
-          <Field label="Categoria">
-            <select name="category">
-              {CATEGORIES.map(c => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        <Field label="Título">
-          <input ref={titleRef} name="title" required maxLength={120} />
-        </Field>
-        <Button type="submit">Adicionar compromisso</Button>
-      </form>
+      <div className="subheading">
+        <Collapsible summary="Novo compromisso">
+          <form className="form" onSubmit={e => void addEvent(e)}>
+            <div className="form-row">
+              <Field label="Data">
+                <input type="date" required value={date} onChange={e => setDate(e.target.value)} />
+              </Field>
+              <Field label="Categoria">
+                <select name="category">
+                  {CATEGORIES.map(c => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            <Field label="Título">
+              <input ref={titleRef} name="title" required maxLength={120} />
+            </Field>
+            <Button type="submit">Adicionar compromisso</Button>
+          </form>
+        </Collapsible>
+      </div>
     </Card>
   );
 }
