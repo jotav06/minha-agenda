@@ -1,21 +1,25 @@
-import { Card, Field } from '../../components/ui';
+import { Card, Chips } from '../../components/ui';
 import { saveSetting, useSetting } from '../../db/repository';
 import type { ThemeChoice } from '../../db/types';
+import { DEFAULT_THEME } from '../../app/useTheme';
+
+const THEMES = [
+  ['dark', 'Escuro'],
+  ['light', 'Claro'],
+  ['system', 'Seguir o sistema']
+] as const;
 
 export function ThemeCard() {
-  const theme = useSetting('theme') ?? 'system';
+  const theme = useSetting('theme') ?? DEFAULT_THEME;
   return (
     <Card title="Aparência">
-      <Field label="Tema" hint="Preferência salva neste aparelho.">
-        <select
-          value={theme}
-          onChange={e => void saveSetting('theme', e.target.value as ThemeChoice)}
-        >
-          <option value="system">Seguir o sistema</option>
-          <option value="light">Claro</option>
-          <option value="dark">Escuro</option>
-        </select>
-      </Field>
+      <Chips<ThemeChoice>
+        label="Tema"
+        options={THEMES}
+        value={theme}
+        onChange={next => void saveSetting('theme', next)}
+      />
+      <p className="muted">Preferência salva neste aparelho.</p>
     </Card>
   );
 }

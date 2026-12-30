@@ -155,8 +155,8 @@ button.calendar-day {
 }
 
 .calendar-day.active {
-  background: var(--primary);
-  color: var(--primary-ink);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 700;
 }
 
@@ -361,20 +361,20 @@ details summary {
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  background: rgb(255 255 255 / 16%);
-  color: #fff;
+  background: var(--surface-soft);
+  color: var(--muted);
 }
 
 .sync-ok .icon {
-  color: #9ff0c6;
+  color: var(--success);
 }
 
 .sync-warning .icon {
-  color: #ffd27a;
+  color: var(--warning);
 }
 
 .sync-danger .icon {
-  color: #ffb4b4;
+  color: var(--danger);
 }
 
 .sync-muted .icon {

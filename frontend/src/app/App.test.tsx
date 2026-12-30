@@ -99,8 +99,10 @@ describe('App', () => {
     // Endereço antigo da tela de ferramentas: continua levando ao "Mais".
     await go('ferramentas');
     expect(await screen.findByRole('heading', { name: 'Mais' })).toBeInTheDocument();
-    await user.selectOptions(await screen.findByLabelText(/Tema/), 'dark');
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'));
+    const themes = await screen.findByRole('radiogroup', { name: 'Tema' });
+    await user.click(within(themes).getByRole('radio', { name: 'Claro' }));
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe('light'));
   });
 
   it('faz um simulado da CNH com o banco oficial e salva o resultado', async () => {

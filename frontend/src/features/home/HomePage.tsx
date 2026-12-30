@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Icon } from '../../components/Icon';
-import { Card, EmptyState, ProgressBar } from '../../components/ui';
+import { Ring } from '../../components/Ring';
+import { Card, EmptyState } from '../../components/ui';
 import { db } from '../../db/database';
 import { useAllRecords, useSetting } from '../../db/repository';
-import { formatDate, greeting, today, weekStart } from '../../lib/dates';
-import { DEFAULT_GOALS, weeklyCounts } from '../../lib/stats';
+import { formatDate, greeting, longToday, today, weekStart } from '../../lib/dates';
+import { DEFAULT_GOALS, percent, weeklyCounts } from '../../lib/stats';
 import { streak } from '../../lib/streak';
 import { hrefFor } from '../../app/routes';
 import { IS_DEMO } from '../../app/demo';
@@ -35,7 +36,7 @@ export function HomePage() {
   const days = streak(records);
   const next = upcoming(records).slice(0, 4);
   const stats = [
-    ['Treinos', counts.workouts, goals.workouts, ''],
+    ['Treinos', counts.workouts, goals.workouts, ' dias'],
     ['Inglês', counts.english, goals.english, ' dias'],
     ['Faculdade', counts.college, goals.college, ' min'],
     ['CNH', counts.cnh, goals.cnh, ' min']
@@ -51,45 +52,52 @@ export function HomePage() {
 
   return (
     <div className="page">
-      <div className="welcome">
+      <header className="today-hero">
         <div>
+          <p className="eyebrow">{longToday()}</p>
           <h2>{greeting()}</h2>
-          <p>{weeklyNudge(counts, goals)}</p>
+          <p className="today-nudge">{weeklyNudge(counts, goals)}</p>
         </div>
         {days.current > 0 && (
           <a
-            className={`streak-chip${days.activeToday ? '' : ' at-risk'}`}
+            className={`streak-badge${days.activeToday ? '' : ' at-risk'}`}
             href={hrefFor('progresso')}
             aria-label={`${String(days.current)} dias seguidos. Ver progresso`}
           >
-            <Icon name="flame" size={18} />
-            {days.current}
+            <Icon name="flame" size={22} />
+            <strong className="num">{days.current}</strong>
+            <small>{days.current === 1 ? 'dia' : 'dias'}</small>
           </a>
         )}
-      </div>
+      </header>
 
       <NextStepCard items={todayItems} records={records} />
 
       <section aria-labelledby="week-title">
-        <h3 id="week-title" className="section-title">
-          Sua semana
-        </h3>
-        <div className="stats">
+        <div className="section-head">
+          <h3 id="week-title" className="section-title">
+            Sua semana
+          </h3>
+          <a className="card-link" href={hrefFor('progresso')}>
+            Ver progresso
+          </a>
+        </div>
+        <div className="goal-tiles">
           {stats.map(([label, value, goal, unit]) => (
-            <div className={`stat${value >= goal && goal > 0 ? ' stat-done' : ''}`} key={label}>
-              <small>{label}</small>
-              <strong>
-                {value}
-                <span className="stat-goal">
-                  /{goal}
-                  {unit}
-                </span>
-              </strong>
-              <ProgressBar
-                value={value}
-                goal={goal}
+            <div className={`goal-tile${value >= goal && goal > 0 ? ' is-done' : ''}`} key={label}>
+              <Ring
+                className="ring-sm"
+                value={percent(value, goal)}
                 label={`${label}: ${String(value)} de ${String(goal)}${unit}`}
               />
+              <div className="goal-tile-text">
+                <small>{label}</small>
+                <strong className="num">
+                  {value}
+                  <span>/{goal}</span>
+                </strong>
+                <span className="muted">{unit.trim()}</span>
+              </div>
             </div>
           ))}
         </div>

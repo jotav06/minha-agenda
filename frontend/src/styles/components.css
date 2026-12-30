@@ -3,7 +3,7 @@
   border: 1px solid var(--stroke);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 20px;
+  padding: 22px;
   min-width: 0;
 }
 
@@ -16,7 +16,7 @@
 }
 
 .card-header h3 {
-  font-size: 18px;
+  font-size: 19px;
 }
 
 .btn {
@@ -25,10 +25,11 @@
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 10px 16px;
+  padding: 10px 20px;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  font-weight: 700;
+  border-radius: 999px;
+  font-weight: 800;
+  text-decoration: none;
   cursor: pointer;
   transition:
     transform 0.15s,
@@ -45,8 +46,12 @@
 }
 
 .btn-primary {
-  background: var(--primary);
-  color: var(--primary-ink);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
 }
 
 .btn-secondary {
@@ -109,7 +114,7 @@
   justify-items: center;
   gap: 8px;
   padding: 20px 16px;
-  border: 1px dashed var(--stroke);
+  border: 1.5px dashed var(--stroke);
   border-radius: var(--radius-sm);
   color: var(--muted);
   text-align: center;
@@ -194,7 +199,9 @@
 }
 
 .stat strong {
-  font-size: 28px;
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
 }
 
 .stat-goal {
@@ -216,13 +223,14 @@
   margin-top: 10px;
   border-radius: 999px;
   background: var(--surface-soft);
+  box-shadow: inset 0 0 0 1px var(--stroke);
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--primary);
+  background: var(--accent);
   transition: width 0.3s;
 }
 
@@ -255,8 +263,8 @@
 .chart-bar {
   width: 100%;
   max-width: 36px;
-  border-radius: 8px 8px 4px 4px;
-  background: var(--primary);
+  border-radius: 10px 10px 4px 4px;
+  background: var(--accent);
 }
 
 .chart-value,
@@ -267,12 +275,12 @@
 
 .pill {
   display: inline-block;
-  padding: 2px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .clock {
@@ -280,6 +288,7 @@
   font-size: clamp(40px, 8vw, 60px);
   font-variant-numeric: tabular-nums;
   font-weight: 800;
+  letter-spacing: -0.04em;
   text-align: center;
   color: var(--primary);
 }
@@ -298,7 +307,7 @@
   background: var(--surface);
   border: 1px solid var(--stroke);
   border-radius: 16px;
-  box-shadow: 0 12px 32px rgb(25 43 81 / 18%);
+  box-shadow: var(--shadow-float);
 }
 
 .banner span {
