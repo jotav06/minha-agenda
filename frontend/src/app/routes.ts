@@ -17,8 +17,8 @@ export const ROUTES = [
   { id: 'ingles', label: 'Inglês', icon: 'book' },
   { id: 'faculdade', label: 'Faculdade', icon: 'cards' },
   { id: 'flashcards', label: 'Flashcards', icon: 'sparkle' },
-  // Telas abertas a partir do "Mais":
   { id: 'estudos', label: 'Diário', icon: 'book' },
+  // Telas abertas a partir do "Mais":
   { id: 'dados', label: 'Seus dados', icon: 'database' }
 ] as const satisfies readonly { id: string; label: string; icon: IconName }[];
 
@@ -29,7 +29,7 @@ export type ModuleId = 'treinar' | 'estudar';
 /** Cada módulo agrupa telas de um assunto; as abas aparecem conforme as áreas escolhidas. */
 export const MODULES: Record<ModuleId, readonly RouteId[]> = {
   treinar: ['treinos', 'corrida'],
-  estudar: ['cnh', 'ingles', 'faculdade', 'flashcards']
+  estudar: ['cnh', 'ingles', 'faculdade', 'flashcards', 'estudos']
 };
 
 export const isModule = (id: RouteId): id is ModuleId => id in MODULES;
@@ -41,7 +41,7 @@ export function moduleOf(route: RouteId): ModuleId | undefined {
 }
 
 /** Telas que ficam dentro do "Mais": a navegação destaca o "Mais" nelas. */
-const UNDER_MORE: ReadonlySet<RouteId> = new Set(['mais', 'estudos', 'dados']);
+const UNDER_MORE: ReadonlySet<RouteId> = new Set(['mais', 'dados']);
 
 /** Item da navegação que fica destacado em cada tela. */
 export const navSection = (route: RouteId): RouteId =>

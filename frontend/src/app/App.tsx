@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType } from 'react';
+import { lazy, Suspense, useEffect, useRef, type ComponentType } from 'react';
 import { Icon } from '../components/Icon';
 import { Logo } from '../components/Logo';
 import { Button } from '../components/ui';
@@ -152,16 +152,11 @@ export function App() {
 
       <main>
         {module && (
-          <nav className="module-tabs" aria-label={`Seções de ${labelFor(module)}`}>
-            {MODULES[module]
-              .filter(t => tabs.has(t) || t === current)
-              .map(t => (
-                <a key={t} href={hrefFor(t)} aria-current={t === current ? 'page' : undefined}>
-                  <Icon name={iconFor(t)} size={18} />
-                  {labelFor(t)}
-                </a>
-              ))}
-          </nav>
+          <ModuleTabs
+            label={`Seções de ${labelFor(module)}`}
+            items={MODULES[module].filter(t => tabs.has(t) || t === current)}
+            current={current}
+          />
         )}
         <Suspense fallback={<p className="muted">Carregando…</p>}>
           <Page />
@@ -199,5 +194,35 @@ export function App() {
 
       <UpdatePrompt />
     </>
+  );
+}
+
+/** Abas de um módulo. No celular elas podem não caber: a faixa rola até a aba aberta. */
+function ModuleTabs({
+  label,
+  items,
+  current
+}: {
+  label: string;
+  items: readonly RouteId[];
+  current: RouteId;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = ref.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !active) return;
+    // Só a rolagem lateral da faixa: scrollIntoView também mexeria na página.
+    nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+  }, [current]);
+  return (
+    <nav ref={ref} className="module-tabs" aria-label={label}>
+      {items.map(t => (
+        <a key={t} href={hrefFor(t)} aria-current={t === current ? 'page' : undefined}>
+          <Icon name={iconFor(t)} size={18} />
+          {labelFor(t)}
+        </a>
+      ))}
+    </nav>
   );
 }
