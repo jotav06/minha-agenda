@@ -158,10 +158,16 @@ function RunHome({
           <small>Começar agora</small>
         </button>
       </section>
-      <p className="muted run-tip">
-        Deixe o app aberto e a tela ligada durante a atividade: com a tela apagada, o navegador para
-        de receber o GPS.
-      </p>
+      <ul className="muted run-tip">
+        <li>
+          Deixe o app aberto e a tela ligada: com a tela bloqueada, o navegador para de receber o
+          GPS, e o trecho sem sinal vira uma linha reta.
+        </li>
+        <li>
+          Sem internet, a gravação funciona; só o mapa de fundo não carrega. O mapa vem do
+          OpenStreetMap, que recebe a região exibida, mas não o seu trajeto.
+        </li>
+      </ul>
 
       <section className="run-week" aria-label="Sua semana">
         <Stat label="Na semana" value={formatKm(meters)} unit="km" />
@@ -491,7 +497,8 @@ function ShareRun({ run, color }: { run: RunRecord; color?: string }) {
         <img className="share-preview" src={preview} alt="Prévia da imagem da corrida" />
       ) : (
         <p className="muted">
-          Trajeto, distância, ritmo, tempo e calorias numa imagem pronta para stories e posts.
+          Seu percurso no mapa, com distância, ritmo, tempo e calorias, numa imagem pronta para
+          stories e posts. Sem internet, a imagem sai com o trajeto desenhado, sem o mapa.
         </p>
       )}
       <div className="run-actions">

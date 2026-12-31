@@ -313,6 +313,12 @@
   font-size: 13px;
 }
 
+ul.run-tip {
+  display: grid;
+  gap: 4px;
+  padding-left: 18px;
+}
+
 .run-week,
 .run-stats {
   display: grid;
@@ -655,4 +661,121 @@
   .gps-pill.is-searching .gps-dot {
     animation: none;
   }
+}
+
+/* ——— Módulos: subitens na lateral e abas no topo da tela ——— */
+.nav-group {
+  display: grid;
+  gap: 2px;
+}
+
+.top-nav .nav-sub {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 4px 30px;
+  padding-left: 12px;
+  border-left: 2px solid var(--stroke);
+}
+
+.top-nav .nav-sub a {
+  padding: 7px 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.top-nav .nav-sub a[aria-current='page'] {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.module-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 4px;
+  overflow-x: auto;
+  border: 1px solid var(--stroke);
+  border-radius: 99px;
+  background: var(--surface);
+  scrollbar-width: none;
+}
+
+.module-tabs a {
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.module-tabs a:hover {
+  color: var(--ink);
+}
+
+.module-tabs a[aria-current='page'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* ——— Rotina no calendário ——— */
+.calendar-export {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.calendar-export .muted {
+  margin: 0;
+}
+
+.calendar-help {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.calendar-help summary {
+  color: var(--primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.calendar-help ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+/* ——— Assinatura ——— */
+footer {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+}
+
+footer .signature {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.about-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.about-card p {
+  margin: 2px 0 0;
+  color: var(--muted);
 }

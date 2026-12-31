@@ -1,6 +1,6 @@
 # Créditos das placas
 
-Desenhos das placas de sinalização do Brasil (padrão do Anexo II do CTB / CONTRAN) obtidos no [Wikimedia Commons](https://commons.wikimedia.org/). Os arquivos em CC BY-SA continuam sob a mesma licença.
+Desenhos das placas de sinalização do Brasil (padrão do Anexo II do CTB / CONTRAN) obtidos no [Wikimedia Commons](https://commons.wikimedia.org/). Os arquivos em CC BY-SA continuam sob a mesma licença. As placas sem arquivo no Commons vêm do mosaico oficial do CONTRAN: veja [CREDITOS-MOSAICO.md](CREDITOS-MOSAICO.md).
 
 | Código | Arquivo de origem | Autor | Licença |
 |---|---|---|---|

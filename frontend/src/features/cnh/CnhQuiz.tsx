@@ -16,8 +16,7 @@ import {
 } from './questions';
 import { CnhPlanPanel } from './CnhPlanPanel';
 
-const CREDITS_URL =
-  'https://github.com/jotav06/minha-agenda/blob/main/frontend/public/assets/placas/CREDITOS.md';
+const CREDITS_URL = `${import.meta.env.BASE_URL}assets/placas/CREDITOS.md`;
 /** Na prova teórica são 30 questões e a aprovação exige 21 acertos (70%). */
 const EXAM_SIZE = 30;
 const PASS_RATIO = 0.7;
@@ -208,7 +207,8 @@ export function CnhQuiz() {
           <h4>De onde vêm as questões</h4>
           <p className="muted">
             Banco Nacional de Questões, versão 1.0 (CNH do Brasil · Ministério dos Transportes ·
-            Senatran). As placas são do Wikimedia Commons, em domínio público ou CC BY-SA 3.0.{' '}
+            Senatran). As placas são do Wikimedia Commons (domínio público ou CC BY-SA 3.0) e do
+            mosaico oficial do CONTRAN.{' '}
             <a href={CREDITS_URL} target="_blank" rel="noopener noreferrer">
               Ver créditos
             </a>

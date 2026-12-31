@@ -153,8 +153,16 @@ footer {
     border-right: 1px solid var(--stroke);
   }
 
+  /* A coluna é estreita: se a nuvem da sincronização e o "Instalar" não couberem ao lado
+     do nome, eles descem para a linha de baixo em vez de esmagar o nome. */
   .app-bar-inner {
+    flex-wrap: wrap;
+    row-gap: 14px;
     padding: 0 6px;
+  }
+
+  .brand {
+    min-width: max-content;
   }
 }
 

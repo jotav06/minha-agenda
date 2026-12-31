@@ -24,7 +24,7 @@ FastAPI opcional sincroniza os dados entre aparelhos.
 [Documentação da API](https://minha-agenda-api-ugzd.onrender.com/docs)
 
 <p align="center">
-  <img src="docs/images/telas.png" alt="Quatro telas do app no celular: Hoje com o próximo passo da rotina e as metas da semana, a folha de registro rápido aberta pelo botão +, um simulado da CNH com uma placa real e a correção, e Progresso com gráficos no tema escuro" width="100%">
+  <img src="docs/images/telas.png" alt="Quatro telas do app no celular, no tema escuro: Hoje com o próximo passo e as metas da semana, uma corrida com o trajeto no mapa e as métricas, um simulado da CNH com uma placa real e a resposta corrigida, e Progresso com a sequência de dias e os anéis de meta" width="100%">
 </p>
 
 ## Por que este projeto
@@ -43,9 +43,11 @@ restrições reais (hospedagem gratuita, sem domínio próprio, uso no celular s
 - **Migração sem perda de dados:** a reescrita em React abre o mesmo banco da versão antiga, e
   quem tinha o app instalado recebe a nova versão pelo aviso de atualização.
 - **Dados oficiais com processo reprodutível:** as 1.500 questões do Banco Nacional de
-  Questões (Senatran) são extraídas do PDF por um script Python que confere a contagem de cada
-  módulo; as placas vêm do Wikimedia Commons com licença e autor registrados.
-- **Qualidade medida:** 130 testes no frontend e 29 no backend, TypeScript strict, mypy strict
+  Questões (Senatran) são extraídas do PDF por um script Python que confere a contagem de
+  cada módulo. Todas as questões com placa têm a imagem: a maioria vem do Wikimedia Commons,
+  com licença e autor registrados, e as que faltavam são recortadas do mosaico oficial de
+  placas do Manual Brasileiro de Sinalização de Trânsito.
+- **Qualidade medida:** 139 testes no frontend e 29 no backend, TypeScript strict, mypy strict
   e Lighthouse 98–100 em todas as categorias.
 
 ## Arquitetura
@@ -72,7 +74,7 @@ flowchart LR
 ## Sincronização entre aparelhos
 
 <p align="center">
-  <img src="docs/images/sincronizacao.gif" alt="O próximo passo é concluído no celular e, logo depois, aparece marcado no computador, que passa a mostrar a atividade seguinte" width="100%">
+  <img src="docs/images/sincronizacao.gif" alt="Um passo da pista de hoje é marcado no celular e, logo depois, aparece marcado na pista do computador" width="100%">
 </p>
 
 ```mermaid
@@ -109,7 +111,7 @@ sequenceDiagram
 
 | Área               | Como                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------- |
-| Testes do frontend | 130 testes (Vitest + Testing Library): regras puras, banco, sincronização e telas         |
+| Testes do frontend | 139 testes (Vitest + Testing Library): regras puras, banco, sincronização e telas         |
 | Testes do backend  | 29 testes (pytest) em SQLite **e** PostgreSQL no CI, mais um teste de modelos × migrações |
 | Tipos              | TypeScript strict com `noUncheckedIndexedAccess`; mypy strict no Python                   |
 | Lint e formatação  | ESLint (typescript-eslint `strictTypeChecked`), Prettier, ruff                            |
@@ -129,7 +131,13 @@ e o gerador da demonstração são baixados só quando usados.
 ## Telas no computador
 
 <p align="center">
-  <img src="docs/images/computador.png" alt="Tela Hoje no computador com o próximo passo, as metas da semana, a rotina de hoje e o painel" width="100%">
+  <img src="docs/images/computador.png" alt="Tela Hoje no computador: barra lateral com os grupos Treinar e Estudar, o próximo passo, as metas da semana por área e a pista de hoje" width="100%">
+</p>
+
+## Imagem da corrida
+
+<p align="center">
+  <img src="docs/images/corrida-imagem.png" alt="Imagem gerada pelo app ao fim de uma corrida: o percurso em laranja sobre o mapa escuro, 4,03 km em destaque e, abaixo, ritmo de 5'19 por km, tempo de 21:28 e 315 kcal" width="320">
 </p>
 
 ## Funcionalidades
@@ -144,27 +152,43 @@ e o gerador da demonstração são baixados só quando usados.
   de dias, metas por área e a "pista" do dia: cada atividade é um passo na cor da área, com
   a linha preenchendo conforme você avança e um marcador de "você está aqui".
 - **Corrida e caminhada com GPS:** mapa do trajeto (OpenStreetMap), distância, tempo, ritmo
-  atual e médio, calorias estimadas pelo peso, subida e parciais por km. A tela fica acesa
-  durante a gravação, e a atividade em andamento sobrevive a recarregar o app. O histórico
-  mostra o desenho de cada trajeto, e cada corrida gera uma imagem pronta para stories,
-  para baixar ou compartilhar.
-- **Lembretes:** notificações antes das atividades da rotina e às 20h quando a sequência está
-  em risco (com o app aberto ou instalado rodando em segundo plano).
+  atual e médio, calorias estimadas pelo peso, subida e parciais por km. O histórico mostra o
+  desenho de cada trajeto, e cada corrida gera uma imagem pronta para stories, para baixar ou
+  compartilhar.
+  - **Sem internet:** a gravação funciona, porque o GPS não depende de rede, e o trajeto
+    aparece desenhado no histórico e na imagem. Só o mapa de fundo fica vazio, porque ele é
+    baixado do OpenStreetMap.
+  - **Imagem para compartilhar:** o percurso desenhado sobre o mapa escurecido, com
+    distância, ritmo, tempo e calorias, em 1080×1350. Sem internet, sai só o trajeto.
+  - **Tela bloqueada:** o app mantém a tela acesa durante a gravação. Se ela for bloqueada ou
+    o app for para segundo plano, o navegador para de entregar o GPS. Ao voltar, a gravação
+    continua e o trecho sem sinal entra como uma linha reta entre o último ponto e o novo.
+    Se o app for fechado, a atividade volta pausada ao reabrir, sem perder o que já foi
+    gravado.
+- **Navegação por módulos:** Treinar (treinos e corrida) e Estudar (CNH, inglês, faculdade e
+  flashcards) aparecem conforme as áreas escolhidas, com abas internas. No celular, a barra
+  inferior mostra Hoje, os módulos e Progresso; telas de áreas não escolhidas ficam em Mais.
+- **Rotina no calendário do celular:** exporta a semana como arquivo `.ics`, com repetição
+  semanal e alarme opcional (na hora, 10 ou 30 minutos antes). Quem avisa é o calendário do
+  aparelho, então o lembrete chega mesmo com o app fechado.
+- **Lembretes do app:** notificações antes das atividades e às 20h quando a sequência está
+  em risco. Dependem do app aberto ou em segundo plano; para garantia, use o calendário.
 - **Botão +:** registra treino, tempo numa área, compromisso ou peso numa folha rápida, sem
   trocar de tela.
 - **Treino guiado:** o treino de hoje com uma bolinha por série para tocar, descanso
   cronometrado que começa sozinho e histórico agrupado por dia.
 - **Agenda:** faixa da semana, rotina editável (adicionar, reordenar e remover atividades por
   dia) e calendário mensal com compromissos e prazos.
-- **Estudar:** simulados com as questões oficiais da CNH em tela cheia (rápido, como na prova,
+- **Estudar:** simulados com as 1.500 questões oficiais da CNH em tela cheia (rápido, como na prova,
   só com placas ou refazer os erros; filtro por módulo; alternativas embaralhadas; comentário
   oficial de cada resposta; resultado com revisão), plano até a prova (questões por dia,
   assunto em foco e prontidão) e flashcards com revisão espaçada.
 - **Progresso:** dias seguidos e recorde, anéis de meta com comparação com a semana passada,
   gráficos dos últimos 7 dias, corrida no mês (comparada com o anterior) e km por semana,
   mapa de consistência de 15 semanas e metas ajustáveis.
-- **Mais:** treinos, diário (estudos e áreas próprias, com filtro) e ferramentas recolhíveis:
-  Pomodoro, descanso entre séries, prazos da faculdade, peso e medidas e tema escuro (padrão), claro ou do sistema.
+- **Mais:** diário (estudos e áreas próprias, com filtro), telas de áreas não escolhidas e
+  ferramentas recolhíveis: calendário, lembretes, Pomodoro, descanso entre séries, peso e
+  medidas e tema escuro (padrão), claro ou do sistema.
 - **Excluir sem medo:** a exclusão é imediata, com "Desfazer" no aviso.
 - **Seus dados:** sincronização opcional, backup e restauração em JSON e pedido de armazenamento persistente.
 - **Modo demonstração:** `?demo` abre o app com seis semanas de uso fictício.
@@ -204,13 +228,13 @@ frontend/
     app/        shell, rotas, aviso de atualização, instalação, tema, modo demonstração
     components/ componentes de interface compartilhados
     db/         banco Dexie, tipos dos registros e acesso aos dados
-    features/   uma pasta por área: home, quick, schedule, workouts, studies, learn, cnh, progress, more, tools, data, demo
+    features/   uma pasta por área: home, quick, schedule, workouts, run, studies, learn, cnh, reminders, progress, more, tools, data, demo
     lib/        datas, metas, backup e formulários (funções puras)
     sync/       sincronização: cliente da API, motor, conta e tela
     styles/     tokens de design e estilos
     service-worker.ts
 backend/        API FastAPI (opcional)
-scripts/cnh/    extração do Banco Nacional de Questões (PDF → JSON) e download das placas
+scripts/cnh/    extração do Banco Nacional de Questões (PDF → JSON) e das placas (Commons e mosaico)
 docs/images/    imagens deste README (geradas com dados fictícios)
 ```
 
@@ -250,24 +274,36 @@ do PDF (como `$80~km/h$`). O banco é carregado só ao abrir o simulado e fica n
 Para gerar de novo a partir do PDF (requer `pdftotext`, do poppler-utils):
 
 ```bash
-python3 scripts/cnh/fetch_signs.py "Banco Nacional de Questões.pdf"   # placas (devagar, pelo limite do Commons)
+python3 scripts/cnh/fetch_signs.py "Banco Nacional de Questões.pdf"   # placas do Commons (devagar, pelo limite do site)
+python3 scripts/cnh/mosaic_signs.py "Mosaico de Placas de Sinalização.pdf"  # placas que faltam (requer Pillow)
 python3 scripts/cnh/build_bank.py "Banco Nacional de Questões.pdf"    # questões
 ```
 
 O script confere a quantidade de questões de cada módulo (Parte 1: 371/171/575/224; Parte 2:
-41/34/48/36) e deixa de fora as 6 questões que pedem "a placa acima" de uma placa sem imagem
-disponível (R-35 e R-44), ficando 1.494 no app.
-As placas são desenhos do padrão do CONTRAN publicados no
-[Wikimedia Commons](https://commons.wikimedia.org/) em domínio público ou CC BY-SA 3.0; autor,
-licença e arquivo de cada uma estão em
-[`frontend/public/assets/placas/CREDITOS.md`](frontend/public/assets/placas/CREDITOS.md).
-As placas de serviços e turismo (SAU, TAR, THC, TNA, DEF) não têm arquivo no Commons; nessas
-questões o próprio enunciado descreve a placa.
+41/34/48/36), e as 1.500 entram no app.
+
+- **Placas do Commons:** desenhos do padrão do CONTRAN publicados no
+  [Wikimedia Commons](https://commons.wikimedia.org/) em domínio público ou CC BY-SA 3.0;
+  autor, licença e arquivo de cada uma estão em
+  [`CREDITOS.md`](frontend/public/assets/placas/CREDITOS.md).
+- **Placas do mosaico oficial:** as 17 que o Commons não tem (R-36b, R-44 e as de serviços,
+  turismo e deficiência: SAU, TAR, THC, TNA, DEF) são recortadas do "Mosaico de Placas de
+  Sinalização" do CONTRAN, pela posição do código de cada placa no PDF. É publicação oficial,
+  fora da proteção de direito autoral (Lei 9.610/98, art. 8º, IV); detalhes em
+  [`CREDITOS-MOSAICO.md`](frontend/public/assets/placas/CREDITOS-MOSAICO.md).
+- **Correção de código:** o banco chama de R-35 a placa de pedestres à esquerda e ciclistas à
+  direita, que no manual é a R-36b; o script usa a imagem certa.
 
 Este é um app de estudo independente, sem vínculo com o DETRAN ou a Senatran.
 
 ## Privacidade
 
 O código é público, mas os registros nunca saem do aparelho, a menos que o usuário entre numa
-conta de sincronização. O tema não é enviado. O backup
+conta de sincronização.
+
+O mapa da corrida é a exceção que vale conhecer: os blocos do mapa são baixados dos servidores
+do OpenStreetMap, que recebem o endereço IP e quais blocos foram pedidos, ou seja, a região
+que aparece na tela. O trajeto, a distância e os outros dados da corrida não são enviados; o
+desenho do trajeto é feito no próprio aparelho. Veja a
+[política de privacidade da OSMF](https://osmfoundation.org/wiki/Privacy_Policy). O tema não é enviado. O backup
 JSON contém dados pessoais.

@@ -63,11 +63,29 @@ function useEntries(): Entry[] {
 }
 
 export function StudiesPage() {
+  return (
+    <div className="page">
+      <PageHeader
+        title="Diário"
+        intro="Cada sessão, de estudo ou das suas áreas, com o tempo que você dedicou."
+      />
+      <StudyJournal />
+    </div>
+  );
+}
+
+/**
+ * Histórico e formulário de estudo. Com `area`, fica preso a ela (abas Inglês e
+ * Faculdade do módulo Estudar); sem, mostra tudo, com filtro.
+ */
+export function StudyJournal({ area }: { area?: StudyArea }) {
   const entries = useEntries();
   const { areas } = useAreas();
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState('Todas');
+  const [chosen, setChosen] = useState('Todas');
+  const filter = area ?? chosen;
   const shown = entries.filter(e => filter === 'Todas' || e.key === filter).slice(0, 30);
+  const showCnhFields = area === undefined || area === 'CNH';
   const filters = [
     ['Todas', 'Todas'] as const,
     ...areas.filter(a => a.id !== 'workouts').map(a => [STUDY_AREA[a.id] ?? a.id, a.name] as const)
@@ -100,13 +118,11 @@ export function StudiesPage() {
   }
 
   return (
-    <div className="page">
-      <PageHeader
-        title="Diário"
-        intro="Cada sessão, de estudo ou das suas áreas, com o tempo que você dedicou."
-      />
-      <Card title="Suas sessões">
-        <Chips label="Filtrar por área" value={filter} onChange={setFilter} options={filters} />
+    <>
+      <Card title={area ? `Sessões de ${area}` : 'Suas sessões'}>
+        {!area && (
+          <Chips label="Filtrar por área" value={chosen} onChange={setChosen} options={filters} />
+        )}
         {shown.length === 0 ? (
           <EmptyState icon="book">
             Nenhuma sessão ainda. Anote a primeira: até 10 minutos contam.
@@ -132,20 +148,28 @@ export function StudiesPage() {
 
       <div className="grid-2">
         <Card title="Anotar estudo">
-          <p className="muted">Para as suas áreas, use o botão + (Atividade) ou marque a rotina.</p>
+          {!area && (
+            <p className="muted">
+              Para as suas áreas, use o botão + (Atividade) ou marque a rotina.
+            </p>
+          )}
           <Collapsible summary="Anotar uma sessão" defaultOpen={entries.length === 0}>
             <form className="form" onSubmit={e => void submit(e)}>
               <div className="form-row">
                 <Field label="Data">
                   <input type="date" name="date" required defaultValue={today()} />
                 </Field>
-                <Field label="Área">
-                  <select name="area">
-                    {STUDY_AREAS.map(a => (
-                      <option key={a}>{a}</option>
-                    ))}
-                  </select>
-                </Field>
+                {area ? (
+                  <input type="hidden" name="area" value={area} />
+                ) : (
+                  <Field label="Área">
+                    <select name="area">
+                      {STUDY_AREAS.map(a => (
+                        <option key={a}>{a}</option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
               </div>
               <Field label="Assunto">
                 <input
@@ -166,12 +190,16 @@ export function StudiesPage() {
                     defaultValue={25}
                   />
                 </Field>
-                <Field label="Questões (CNH)">
-                  <input type="number" name="questions" min={0} max={1000} defaultValue={0} />
-                </Field>
-                <Field label="Acertos (CNH)">
-                  <input type="number" name="correct" min={0} max={1000} defaultValue={0} />
-                </Field>
+                {showCnhFields && (
+                  <>
+                    <Field label="Questões (CNH)">
+                      <input type="number" name="questions" min={0} max={1000} defaultValue={0} />
+                    </Field>
+                    <Field label="Acertos (CNH)">
+                      <input type="number" name="correct" min={0} max={1000} defaultValue={0} />
+                    </Field>
+                  </>
+                )}
               </div>
               <Field label="Notas">
                 <textarea name="notes" rows={2} maxLength={500} />
@@ -181,18 +209,20 @@ export function StudiesPage() {
             </form>
           </Collapsible>
         </Card>
-        <Card title="Pra praticar inglês">
-          <ul className="list">
-            {LINKS.map(([name, url]) => (
-              <li key={url}>
-                <a href={url} target="_blank" rel="noopener noreferrer">
-                  {name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        {(area === undefined || area === 'Inglês') && (
+          <Card title="Pra praticar inglês">
+            <ul className="list">
+              {LINKS.map(([name, url]) => (
+                <li key={url}>
+                  <a href={url} target="_blank" rel="noopener noreferrer">
+                    {name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
       </div>
-    </div>
+    </>
   );
 }

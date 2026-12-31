@@ -8,8 +8,8 @@ Uso:
     python3 scripts/cnh/build_bank.py "Banco Nacional de Questões.pdf"
 
 Gera `frontend/src/features/cnh/data/bnq-v1.json`. As placas vêm de
-`frontend/public/assets/placas/` (veja `fetch_signs.py`); questões que dependem
-de uma placa sem imagem disponível ("a placa acima") ficam de fora.
+`frontend/public/assets/placas/` (veja `fetch_signs.py` e `mosaic_signs.py`); questões
+que dependem de uma placa sem imagem disponível ("a placa acima") ficam de fora.
 """
 
 from __future__ import annotations
@@ -39,6 +39,11 @@ EXPECTED = {
     (2, 1): 41, (2, 2): 34, (2, 3): 48, (2, 4): 36,
 }  # fmt: skip
 DIFFICULTY = {"Fácil": 0, "Intermediário": 1, "Difícil": 2}
+
+# O Banco chama de "R-35" a placa de pedestres à esquerda e ciclistas à direita, que no
+# Manual Brasileiro de Sinalização de Trânsito é a R-36b (a R-35 mostra só o ciclista).
+# O enunciado e a resposta das questões descrevem a R-36b.
+PLATE_FIX = {"R-35": "R-36b"}
 
 # "A placa acima…", "Essa placa…": sem a imagem, a questão não tem como ser respondida.
 DEPENDS_ON_IMAGE = re.compile(r"acima|^(essa|esta) placa", re.IGNORECASE)
@@ -121,7 +126,11 @@ def main(pdf: str) -> None:
         correct = clean(q["correct"].replace("✓", ""))
         if len(wrong) != 3 or not correct:
             sys.exit(f"Questão incompleta: {q['part']}-{q['module']}-{q['n']}")
-        plates = [c.strip() for c in re.split(r"\s+e\s+", clean(q["plate"])) if c.strip()]
+        plates = [
+            PLATE_FIX.get(c.strip(), c.strip())
+            for c in re.split(r"\s+e\s+", clean(q["plate"]))
+            if c.strip()
+        ]
         question = clean(q["question"])
         qid = f"BNQ-P{q['part']}-M{q['module']}-{q['n']}"
         if DEPENDS_ON_IMAGE.search(question) and any(p not in images for p in plates):

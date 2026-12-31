@@ -5,29 +5,47 @@ export const ROUTES = [
   { id: 'inicio', label: 'Hoje', icon: 'home' },
   { id: 'agenda', label: 'Agenda', icon: 'calendar' },
   { id: 'progresso', label: 'Progresso', icon: 'trending' },
-  { id: 'estudar', label: 'Estudar', icon: 'book' },
   { id: 'mais', label: 'Mais', icon: 'grid' },
-  // Telas abertas a partir do "Mais":
-  { id: 'corrida', label: 'Corrida', icon: 'run' },
+  // Módulos: a entrada leva à primeira aba disponível.
+  { id: 'treinar', label: 'Treinar', icon: 'dumbbell' },
+  { id: 'estudar', label: 'Estudar', icon: 'book' },
+  // Abas do módulo Treinar
   { id: 'treinos', label: 'Treinos', icon: 'dumbbell' },
+  { id: 'corrida', label: 'Corrida', icon: 'run' },
+  // Abas do módulo Estudar
+  { id: 'cnh', label: 'CNH', icon: 'car' },
+  { id: 'ingles', label: 'Inglês', icon: 'book' },
+  { id: 'faculdade', label: 'Faculdade', icon: 'cards' },
+  { id: 'flashcards', label: 'Flashcards', icon: 'sparkle' },
+  // Telas abertas a partir do "Mais":
   { id: 'estudos', label: 'Diário', icon: 'book' },
   { id: 'dados', label: 'Seus dados', icon: 'database' }
 ] as const satisfies readonly { id: string; label: string; icon: IconName }[];
 
 export type RouteId = (typeof ROUTES)[number]['id'];
 
-/** Itens da navegação principal; o botão + fica no meio da barra do celular. */
-export const MAIN_ROUTES: RouteId[] = ['inicio', 'agenda', 'progresso', 'estudar'];
+export type ModuleId = 'treinar' | 'estudar';
+
+/** Cada módulo agrupa telas de um assunto; as abas aparecem conforme as áreas escolhidas. */
+export const MODULES: Record<ModuleId, readonly RouteId[]> = {
+  treinar: ['treinos', 'corrida'],
+  estudar: ['cnh', 'ingles', 'faculdade', 'flashcards']
+};
+
+export const isModule = (id: RouteId): id is ModuleId => id in MODULES;
+
+/** Módulo ao qual uma tela pertence, se pertencer a algum. */
+export function moduleOf(route: RouteId): ModuleId | undefined {
+  if (isModule(route)) return route;
+  return (Object.keys(MODULES) as ModuleId[]).find(m => MODULES[m].includes(route));
+}
 
 /** Telas que ficam dentro do "Mais": a navegação destaca o "Mais" nelas. */
-const UNDER_MORE: ReadonlySet<RouteId> = new Set([
-  'mais',
-  'corrida',
-  'treinos',
-  'estudos',
-  'dados'
-]);
-export const navSection = (route: RouteId): RouteId => (UNDER_MORE.has(route) ? 'mais' : route);
+const UNDER_MORE: ReadonlySet<RouteId> = new Set(['mais', 'estudos', 'dados']);
+
+/** Item da navegação que fica destacado em cada tela. */
+export const navSection = (route: RouteId): RouteId =>
+  UNDER_MORE.has(route) ? 'mais' : (moduleOf(route) ?? route);
 
 /** Endereços das versões anteriores que continuam funcionando. */
 const ALIASES: Record<string, RouteId> = { ferramentas: 'mais' };

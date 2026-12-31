@@ -33,7 +33,7 @@ export function Flashcards() {
   }
 
   return (
-    <Card title="Flashcards de inglês">
+    <Card title="Seus cartões">
       <div className="flashcard">
         {current ? (
           <>
