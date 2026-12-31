@@ -25,7 +25,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from build_bank import SIGNS, parse, pdf_text
+from build_bank import PLATE_FIX, SIGNS, parse, pdf_text
+from mosaic_codes import MOSAIC_CODES
 
 API = "https://commons.wikimedia.org/w/api.php"
 USER_AGENT = "minha-agenda-build/1.0 (script de build)"
@@ -92,11 +93,12 @@ def file_info(titles: list[str]) -> dict[str, dict[str, str]]:
 
 def main(pdf: str) -> None:
     text = pdf_text(pdf)
+    # As placas sem arquivo no Commons vêm do mosaico oficial (mosaic_signs.py).
     codes = sorted({
-        code.strip()
+        PLATE_FIX.get(code.strip(), code.strip())
         for q in parse(text) if q["plate"]
         for code in re.split(r"\s+e\s+", q["plate"])
-    })  # fmt: skip
+    } - set(MOSAIC_CODES))  # fmt: skip
     titles = {code: ALIASES.get(code, f"Brasil {code}.svg") for code in codes}
     names = list(titles.values())
     info: dict[str, dict[str, str]] = {}
@@ -121,7 +123,8 @@ def main(pdf: str) -> None:
         "# Créditos das placas\n\n"
         "Desenhos das placas de sinalização do Brasil (padrão do Anexo II do CTB / CONTRAN) "
         "obtidos no [Wikimedia Commons](https://commons.wikimedia.org/). Os arquivos em "
-        "CC BY-SA continuam sob a mesma licença.\n\n"
+        "CC BY-SA continuam sob a mesma licença. As placas sem arquivo no Commons vêm do "
+        "mosaico oficial do CONTRAN: veja [CREDITOS-MOSAICO.md](CREDITOS-MOSAICO.md).\n\n"
         "| Código | Arquivo de origem | Autor | Licença |\n|---|---|---|---|\n"
         + "\n".join(rows)
         + "\n"

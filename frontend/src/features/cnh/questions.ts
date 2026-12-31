@@ -71,7 +71,7 @@ export function fromRaw(bank: RawBank): Question[] {
 
 let cache: Promise<Question[]> | undefined;
 
-/** Baixa o banco oficial (≈1.500 questões) só quando o simulado é aberto. */
+/** Baixa o banco oficial (1.500 questões) só quando o simulado é aberto. */
 export function loadOfficialBank(): Promise<Question[]> {
   cache ??= import('./data/bnq-v1.json').then(m => fromRaw(m.default));
   return cache;

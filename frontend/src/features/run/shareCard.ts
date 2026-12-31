@@ -1,6 +1,6 @@
 import type { AreaColor, RunRecord } from '../../db/types';
 import { formatDate } from '../../lib/dates';
-import { decodePolyline, formatDuration, formatKm, formatPace, paceOf } from './geo';
+import { decodePolyline, formatDuration, formatKm, formatPace, paceOf, type LatLng } from './geo';
 
 /**
  * Imagem da corrida para compartilhar (1080 × 1350, formato de post): trajeto desenhado,
@@ -66,42 +66,158 @@ function drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
   ctx.restore();
 }
 
-function drawRoute(ctx: CanvasRenderingContext2D, route: string, color: string, box: DOMRectInit) {
-  const pts = decodePolyline(route);
-  const { x = 0, y = 0, width = 0, height = 0 } = box;
-  if (pts.length < 2) return;
-  const k = Math.cos(((pts[0]?.[0] ?? 0) * Math.PI) / 180);
-  const xs = pts.map(p => p[1] * k);
-  const ys = pts.map(p => -p[0]);
-  const minX = Math.min(...xs);
-  const minY = Math.min(...ys);
-  const spanX = Math.max(...xs) - minX || 1e-9;
-  const spanY = Math.max(...ys) - minY || 1e-9;
-  const scale = Math.min(width / spanX, height / spanY);
-  const ox = x + (width - spanX * scale) / 2;
-  const oy = y + (height - spanY * scale) / 2;
-  const at = (i: number): [number, number] => [
-    ox + ((xs[i] ?? 0) - minX) * scale,
-    oy + ((ys[i] ?? 0) - minY) * scale
-  ];
+// ——— Mapa e trajeto (projeção Web Mercator, a mesma dos blocos do OpenStreetMap) ———
 
+const TILE = 256;
+const TILE_URL = 'https://tile.openstreetmap.org';
+/** Área do mapa no topo da imagem e a caixa onde o trajeto precisa caber. */
+const MAP_H = 900;
+const ROUTE_BOX = { x: 110, y: 200, width: W - 220, height: 560 };
+
+const worldX = (lng: number, z: number) => ((lng + 180) / 360) * 2 ** z * TILE;
+function worldY(lat: number, z: number) {
+  const s = Math.sin((lat * Math.PI) / 180);
+  return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 2 ** z * TILE;
+}
+
+interface Projection {
+  z: number;
+  /** Canto superior esquerdo da imagem, em pixels do mundo nesse zoom. */
+  left: number;
+  top: number;
+}
+
+/** Maior zoom em que o trajeto inteiro cabe na caixa, centralizado nela. */
+export function fitProjection(points: readonly LatLng[]): Projection | null {
+  if (points.length < 2) return null;
+  for (let z = 17; z >= 2; z--) {
+    const xs = points.map(p => worldX(p[1], z));
+    const ys = points.map(p => worldY(p[0], z));
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    if (maxX - minX <= ROUTE_BOX.width && maxY - minY <= ROUTE_BOX.height) {
+      return {
+        z,
+        left: (minX + maxX) / 2 - (ROUTE_BOX.x + ROUTE_BOX.width / 2),
+        top: (minY + maxY) / 2 - (ROUTE_BOX.y + ROUTE_BOX.height / 2)
+      };
+    }
+  }
+  return null;
+}
+
+const project = (p: LatLng, { z, left, top }: Projection): [number, number] => [
+  worldX(p[1], z) - left,
+  worldY(p[0], z) - top
+];
+
+function loadTile(z: number, x: number, y: number): Promise<HTMLImageElement | null> {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const timer = setTimeout(() => resolve(null), 6000);
+    img.onload = () => {
+      clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      resolve(null);
+    };
+    img.src = `${TILE_URL}/${String(z)}/${String(x)}/${String(y)}.png`;
+  });
+}
+
+/**
+ * Desenha o mapa de fundo, escurecido no tom do app. Sem internet (ou se o servidor
+ * não responder), devolve `false` e a imagem sai só com o trajeto.
+ */
+async function drawMap(ctx: CanvasRenderingContext2D, proj: Projection): Promise<boolean> {
+  const n = 2 ** proj.z;
+  const x0 = Math.floor(proj.left / TILE);
+  const x1 = Math.floor((proj.left + W) / TILE);
+  const y0 = Math.max(0, Math.floor(proj.top / TILE));
+  const y1 = Math.min(n - 1, Math.floor((proj.top + MAP_H) / TILE));
+  const jobs: Promise<void>[] = [];
+  const layer = document.createElement('canvas');
+  layer.width = W;
+  layer.height = MAP_H;
+  const lctx = layer.getContext('2d');
+  if (!lctx) return false;
+  let loaded = 0;
+  for (let tx = x0; tx <= x1; tx++)
+    for (let ty = y0; ty <= y1; ty++)
+      jobs.push(
+        loadTile(proj.z, ((tx % n) + n) % n, ty).then(img => {
+          if (!img) return;
+          lctx.drawImage(img, tx * TILE - proj.left, ty * TILE - proj.top);
+          loaded++;
+        })
+      );
+  await Promise.all(jobs);
+  if (loaded === 0) return false;
+  try {
+    // Mapa claro → grafite: inverte a luminância e comprime num intervalo escuro.
+    const data = lctx.getImageData(0, 0, W, MAP_H);
+    const px = data.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const lum = 0.299 * (px[i] ?? 0) + 0.587 * (px[i + 1] ?? 0) + 0.114 * (px[i + 2] ?? 0);
+      const v = 16 + (255 - lum) * 0.24;
+      px[i] = v;
+      px[i + 1] = v + 2;
+      px[i + 2] = v + 6;
+    }
+    lctx.putImageData(data, 0, 0);
+  } catch {
+    return false; // navegador sem permissão para ler os blocos: segue sem mapa
+  }
+  ctx.drawImage(layer, 0, 0);
+  // Esmaece as bordas do mapa no fundo da imagem.
+  const top = ctx.createLinearGradient(0, 0, 0, 240);
+  top.addColorStop(0, `${BG}f2`);
+  top.addColorStop(1, `${BG}00`);
+  ctx.fillStyle = top;
+  ctx.fillRect(0, 0, W, 240);
+  const bottom = ctx.createLinearGradient(0, MAP_H - 260, 0, MAP_H);
+  bottom.addColorStop(0, `${BG}00`);
+  bottom.addColorStop(1, BG);
+  ctx.fillStyle = bottom;
+  ctx.fillRect(0, MAP_H - 260, W, 260);
+  ctx.fillStyle = MUTED;
+  ctx.font = `600 20px ${FONT}`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('© colaboradores do OpenStreetMap', W - 72, 880);
+  ctx.textAlign = 'left';
+  return true;
+}
+
+function drawRoute(
+  ctx: CanvasRenderingContext2D,
+  pts: readonly LatLng[],
+  proj: Projection,
+  color: string
+) {
+  if (pts.length < 2) return;
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.beginPath();
-  pts.forEach((_, i) => {
-    const [px, py] = at(i);
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
+  pts.forEach((p, i) => {
+    const [x, y] = project(p, proj);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
   });
   ctx.shadowColor = color;
-  ctx.shadowBlur = 36;
+  ctx.shadowBlur = 30;
   ctx.strokeStyle = color;
-  ctx.lineWidth = 14;
+  ctx.lineWidth = 12;
   ctx.stroke();
   ctx.shadowBlur = 0;
-  const [sx, sy] = at(0);
-  const [ex, ey] = at(pts.length - 1);
+  const [sx, sy] = project(pts[0] as LatLng, proj);
+  const [ex, ey] = project(pts[pts.length - 1] as LatLng, proj);
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(sx, sy, 13, 0, Math.PI * 2);
@@ -116,7 +232,12 @@ function drawRoute(ctx: CanvasRenderingContext2D, route: string, color: string, 
   ctx.restore();
 }
 
-export async function renderRunCard(run: RunRecord, color = LIME): Promise<Blob> {
+/** `withMap: false` gera a imagem só com o trajeto (sem pedir nada à internet). */
+export async function renderRunCard(
+  run: RunRecord,
+  color = LIME,
+  { withMap = true }: { withMap?: boolean } = {}
+): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -132,6 +253,11 @@ export async function renderRunCard(run: RunRecord, color = LIME): Promise<Blob>
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 
+  const points = decodePolyline(run.route);
+  const proj = fitProjection(points);
+  if (proj && withMap) await drawMap(ctx, proj);
+  if (proj) drawRoute(ctx, points, proj, color);
+
   // Cabeçalho: marca e data.
   drawLogo(ctx, 72, 72, 76);
   ctx.fillStyle = INK;
@@ -144,8 +270,6 @@ export async function renderRunCard(run: RunRecord, color = LIME): Promise<Blob>
   const kind = run.kind === 'run' ? 'CORRIDA' : 'CAMINHADA';
   ctx.fillText(`${kind} · ${formatDate(run.date).toUpperCase()}`, W - 72, 110);
   ctx.textAlign = 'left';
-
-  drawRoute(ctx, run.route, color, { x: 120, y: 210, width: W - 240, height: 600 });
 
   // Distância em destaque.
   ctx.textBaseline = 'alphabetic';

@@ -47,7 +47,9 @@ export function ReminderCard() {
   return (
     <Card title="Lembretes">
       <p className="muted">
-        Avisos antes das atividades da rotina e quando a sequência estiver para acabar.
+        Avisos antes das atividades da rotina e quando a sequência estiver para acabar. Chegam com o
+        app aberto ou em segundo plano; para avisos garantidos da rotina, use “No seu calendário”
+        logo abaixo.
       </p>
       {on ? (
         <>

@@ -6,6 +6,7 @@ import { MonthCalendar } from './MonthCalendar';
 import { useRoutine } from './routine';
 import { RoutineChecklist } from './RoutineChecklist';
 import { RoutineEditor } from './RoutineEditor';
+import { CalendarExport } from '../reminders/CalendarExport';
 
 export function AgendaPage() {
   const records = useAllRecords() ?? [];
@@ -56,6 +57,9 @@ export function AgendaPage() {
         </Card>
         <MonthCalendar records={records} />
       </div>
+      <Card title="Rotina no seu calendário">
+        <CalendarExport />
+      </Card>
     </div>
   );
 }

@@ -11,12 +11,16 @@ import { QuickAdd } from './QuickAdd';
 import {
   hrefFor,
   iconFor,
+  isModule,
   labelFor,
-  MAIN_ROUTES,
+  MODULES,
+  moduleOf,
   navSection,
   useHashRoute,
   type RouteId
 } from './routes';
+import { bottomItems, useModules } from './modules';
+import { APP_NAME, SIGNATURE } from './brand';
 import { UpdatePrompt } from './UpdatePrompt';
 import { useInstallPrompt } from './useInstallPrompt';
 import { useThemeSync } from './useTheme';
@@ -35,20 +39,27 @@ const AgendaPage = page(() => import('../features/schedule/AgendaPage'), 'Agenda
 const WorkoutsPage = page(() => import('../features/workouts/WorkoutsPage'), 'WorkoutsPage');
 const StudiesPage = page(() => import('../features/studies/StudiesPage'), 'StudiesPage');
 const ProgressPage = page(() => import('../features/progress/ProgressPage'), 'ProgressPage');
-const LearnPage = page(() => import('../features/learn/LearnPage'), 'LearnPage');
+const CnhPage = page(() => import('../features/learn/StudyPages'), 'CnhPage');
+const EnglishPage = page(() => import('../features/learn/StudyPages'), 'EnglishPage');
+const CollegePage = page(() => import('../features/learn/StudyPages'), 'CollegePage');
+const FlashcardsPage = page(() => import('../features/learn/StudyPages'), 'FlashcardsPage');
 const MorePage = page(() => import('../features/more/MorePage'), 'MorePage');
 const RunPage = page(() => import('../features/run/RunPage'), 'RunPage');
 const DataPage = page(() => import('../features/data/DataPage'), 'DataPage');
 
-const PAGES: Record<RouteId, ComponentType> = {
+/** Telas de cada endereço; as entradas dos módulos (treinar, estudar) abrem a primeira aba. */
+const PAGES: Record<Exclude<RouteId, 'treinar' | 'estudar'>, ComponentType> = {
   inicio: HomePage,
   agenda: AgendaPage,
-  corrida: RunPage,
-  treinos: WorkoutsPage,
-  estudos: StudiesPage,
   progresso: ProgressPage,
-  estudar: LearnPage,
   mais: MorePage,
+  treinos: WorkoutsPage,
+  corrida: RunPage,
+  cnh: CnhPage,
+  ingles: EnglishPage,
+  faculdade: CollegePage,
+  flashcards: FlashcardsPage,
+  estudos: StudiesPage,
   dados: DataPage
 };
 
@@ -59,8 +70,13 @@ export function App() {
   const synced = useLiveQuery(async () => !IS_DEMO && (await getAccount(db)) !== undefined, []);
   const route = useHashRoute();
   const { canInstall, install } = useInstallPrompt();
-  const Page = PAGES[route];
+  const { tabs, modules, firstTab } = useModules();
+  const current = isModule(route) ? firstTab(route) : route;
+  const Page = PAGES[current as keyof typeof PAGES];
   const section = navSection(route);
+  const module = moduleOf(route);
+  const bottom = bottomItems(modules);
+  const sideItems: RouteId[] = ['inicio', 'agenda', ...modules, 'progresso', 'mais'];
 
   return (
     <>
@@ -76,6 +92,16 @@ export function App() {
           </div>
           <div className="app-bar-actions">
             <SyncBadge />
+            {!bottom.includes('agenda') && (
+              <a
+                className="icon-button mobile-only"
+                href={hrefFor('agenda')}
+                aria-label="Agenda"
+                aria-current={section === 'agenda' ? 'page' : undefined}
+              >
+                <Icon name="calendar" size={22} />
+              </a>
+            )}
             <a
               className="icon-button mobile-only"
               href={hrefFor('mais')}
@@ -98,32 +124,65 @@ export function App() {
           </div>
         </div>
         <nav className="top-nav" aria-label="Navegação principal">
-          {[...MAIN_ROUTES, 'mais' as const].map(id => (
-            <a key={id} href={hrefFor(id)} aria-current={id === section ? 'page' : undefined}>
-              <Icon name={iconFor(id)} size={20} />
-              {labelFor(id)}
-            </a>
+          {sideItems.map(id => (
+            <div key={id} className="nav-group">
+              <a href={hrefFor(id)} aria-current={id === section ? 'page' : undefined}>
+                <Icon name={iconFor(id)} size={20} />
+                {labelFor(id)}
+              </a>
+              {isModule(id) && (
+                <div className="nav-sub">
+                  {MODULES[id]
+                    .filter(t => tabs.has(t))
+                    .map(t => (
+                      <a
+                        key={t}
+                        href={hrefFor(t)}
+                        aria-current={t === current ? 'page' : undefined}
+                      >
+                        {labelFor(t)}
+                      </a>
+                    ))}
+                </div>
+              )}
+            </div>
           ))}
         </nav>
       </header>
 
       <main>
+        {module && (
+          <nav className="module-tabs" aria-label={`Seções de ${labelFor(module)}`}>
+            {MODULES[module]
+              .filter(t => tabs.has(t) || t === current)
+              .map(t => (
+                <a key={t} href={hrefFor(t)} aria-current={t === current ? 'page' : undefined}>
+                  <Icon name={iconFor(t)} size={18} />
+                  {labelFor(t)}
+                </a>
+              ))}
+          </nav>
+        )}
         <Suspense fallback={<p className="muted">Carregando…</p>}>
           <Page />
         </Suspense>
       </main>
 
       <footer>
-        v{__APP_VERSION__} ·{' '}
-        {IS_DEMO
-          ? 'Demonstração · dados fictícios · nada aqui altera seus registros'
-          : synced
-            ? 'Agenda pessoal · funciona offline · sincronizada com sua conta'
-            : 'Agenda pessoal · funciona offline · seus dados ficam neste aparelho'}
+        <span className="signature">
+          {APP_NAME} v{__APP_VERSION__} · {SIGNATURE}
+        </span>
+        <span>
+          {IS_DEMO
+            ? 'Demonstração · dados fictícios · nada aqui altera seus registros'
+            : synced
+              ? 'Funciona offline · sincronizado com sua conta'
+              : 'Funciona offline · seus dados ficam neste aparelho'}
+        </span>
       </footer>
 
       <nav className="bottom-nav" aria-label="Navegação rápida">
-        {MAIN_ROUTES.map((id, i) => (
+        {bottom.map((id, i) => (
           <a
             key={id}
             href={hrefFor(id)}

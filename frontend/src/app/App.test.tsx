@@ -105,7 +105,9 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
     await go('treinos');
-    await user.type(await screen.findByLabelText('Repetições por série'), '10, 9, 8');
+    // Nome digitado: o plano do dia pode estar vazio (a quinta é descanso).
+    await user.type(await screen.findByLabelText('Ou outro exercício (opcional)'), 'Agachamento');
+    await user.type(screen.getByLabelText('Repetições por série'), '10, 9, 8');
     await user.click(screen.getByRole('button', { name: 'Salvar exercício' }));
     expect(await screen.findByText(/3 séries · 10, 9, 8 repetições/)).toBeInTheDocument();
     expect(await db.records.count()).toBe(1);
@@ -171,7 +173,10 @@ describe('Treino guiado', () => {
       await user.click(
         await screen.findByRole('button', { name: 'Flexão nos pegadores: série 1 de 3' })
       );
-      await user.click(screen.getByRole('button', { name: 'Flexão nos pegadores: série 2 de 3' }));
+      // A tela se atualiza depois da gravação da série 1: espera em vez de buscar na hora.
+      await user.click(
+        await screen.findByRole('button', { name: 'Flexão nos pegadores: série 2 de 3' })
+      );
       expect(await screen.findByRole('timer', { name: 'Descanso' })).toBeInTheDocument();
       await waitFor(async () =>
         expect(await db.records.get('treino:2026-12-28:flexao-nos-pegadores')).toMatchObject({
@@ -180,7 +185,9 @@ describe('Treino guiado', () => {
         })
       );
       // Tocar de novo numa série feita desfaz até ela.
-      await user.click(screen.getByRole('button', { name: 'Flexão nos pegadores: série 1 de 3' }));
+      await user.click(
+        await screen.findByRole('button', { name: 'Flexão nos pegadores: série 1 de 3' })
+      );
       await waitFor(async () =>
         expect(await db.records.get('treino:2026-12-28:flexao-nos-pegadores')).toBeUndefined()
       );
