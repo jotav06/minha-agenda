@@ -38,7 +38,8 @@ export function MorePage() {
   const { tabs } = useModules();
   const hidden = Object.values(MODULES)
     .flat()
-    .filter(t => !tabs.has(t));
+    // O diário já tem link fixo logo acima.
+    .filter(t => !tabs.has(t) && t !== 'estudos');
   return (
     <div className="page">
       <PageHeader
@@ -63,8 +64,8 @@ export function MorePage() {
         <>
           <h3 className="section-title">Outras telas</h3>
           <p className="muted">
-            Ficam fora da barra porque você não escolheu a área delas. Para colocá-las na barra,
-            adicione a área em Progresso → Suas áreas.
+            Ficam fora da barra porque nenhuma das suas áreas usa essas telas. Para colocá-las na
+            barra, adicione a área em Progresso → Suas áreas.
           </p>
           <nav className="menu-list" aria-label="Telas fora da barra">
             {hidden.map(id => (

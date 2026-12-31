@@ -47,7 +47,7 @@ restrições reais (hospedagem gratuita, sem domínio próprio, uso no celular s
   cada módulo. Todas as questões com placa têm a imagem: a maioria vem do Wikimedia Commons,
   com licença e autor registrados, e as que faltavam são recortadas do mosaico oficial de
   placas do Manual Brasileiro de Sinalização de Trânsito.
-- **Qualidade medida:** 139 testes no frontend e 29 no backend, TypeScript strict, mypy strict
+- **Qualidade medida:** 141 testes no frontend e 29 no backend, TypeScript strict, mypy strict
   e Lighthouse 98–100 em todas as categorias.
 
 ## Arquitetura
@@ -111,7 +111,7 @@ sequenceDiagram
 
 | Área               | Como                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------- |
-| Testes do frontend | 139 testes (Vitest + Testing Library): regras puras, banco, sincronização e telas         |
+| Testes do frontend | 141 testes (Vitest + Testing Library): regras puras, banco, sincronização e telas         |
 | Testes do backend  | 29 testes (pytest) em SQLite **e** PostgreSQL no CI, mais um teste de modelos × migrações |
 | Tipos              | TypeScript strict com `noUncheckedIndexedAccess`; mypy strict no Python                   |
 | Lint e formatação  | ESLint (typescript-eslint `strictTypeChecked`), Prettier, ruff                            |
@@ -165,9 +165,10 @@ e o gerador da demonstração são baixados só quando usados.
     continua e o trecho sem sinal entra como uma linha reta entre o último ponto e o novo.
     Se o app for fechado, a atividade volta pausada ao reabrir, sem perder o que já foi
     gravado.
-- **Navegação por módulos:** Treinar (treinos e corrida) e Estudar (CNH, inglês, faculdade e
-  flashcards) aparecem conforme as áreas escolhidas, com abas internas. No celular, a barra
-  inferior mostra Hoje, os módulos e Progresso; telas de áreas não escolhidas ficam em Mais.
+- **Navegação por módulos:** toda área entra num módulo. Exercício físico (treino, corrida,
+  natação, yoga...) abre o **Treinar**, com treinos e corrida; o resto abre o **Estudar**, com
+  CNH, inglês e faculdade quando escolhidas, flashcards e o diário das áreas próprias. No
+  celular, a barra inferior mostra Hoje, os módulos e Progresso, e muda conforme as áreas.
 - **Rotina no calendário do celular:** exporta a semana como arquivo `.ics`, com repetição
   semanal e alarme opcional (na hora, 10 ou 30 minutos antes). Quem avisa é o calendário do
   aparelho, então o lembrete chega mesmo com o app fechado.
